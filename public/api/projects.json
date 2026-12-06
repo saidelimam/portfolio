@@ -1,5 +1,39 @@
 [
   {
+    "type": "community",
+    "date": "01/2027",
+    "title": "SimtX",
+    "icon": "img/icon/simtx.webp",
+    "headline": "The Brand Home of the SIMT Family",
+    "description": "The home of the SIMT brand: one front door that presents every SIMT product and website — SIMT Dev, SIMT Social, SIMT Space and SIMT Echo — as parts of a single family.",
+    "details": "SimtX is where the SIMT brand lives, written in English, French, Arabic and Spanish, with Arabic reading right to left. It is the family's front door rather than a catalogue of links: every SIMT product and website is introduced as a part of SimtX, presented with what it is, the space it holds and the address it calls home. SIMT Dev is the open-source, local-first workspace that gives a coding agent a repository it can reason about; inside that part of the family sit SIMT Design, the design language shared by every SIMT interface, and SIMT Font, the Latin and Arabic typeface built on the theme of direction and space. SIMT Social holds the human space, SIMT Space the digital space, and SIMT Echo the physical space, each speaking to its own audience in its own language.",
+    "snapshot": "img/snapshot/simtx.webp",
+    "tags": ["Brand Home", "SIMT Ecosystem", "Design System", "Generative AI"],
+    "links": [
+      {
+        "text": "Visit Website",
+        "url": "https://simtx.saidelimam.com"
+      },
+      {
+        "text": "SIMT Space",
+        "url": "https://simt.space"
+      },
+      {
+        "text": "SIMT Dev",
+        "url": "https://dev.simt.app"
+      },
+      {
+        "text": "SIMT Social",
+        "url": "https://www.simt.social"
+      },
+      {
+        "text": "SIMT Echo",
+        "url": "https://echo.simt.app"
+      }
+    ],
+    "hidden": false
+  },
+  {
     "type": "music",
     "date": "07/2026",
     "title": "Dust Cycle Album",
@@ -20,7 +54,7 @@
   {
     "type": "dev",
     "date": "01/2026",
-    "title": "SIMT",
+    "title": "SIMT Space",
     "icon": "img/icon/simt.ico",
     "headline": "Smart Space Management App",
     "description": "A comprehensive space management ecosystem centered around a high-precision compass, enabling offline navigation, location tracking, and real-time device linking even in challenging environments where GPS fails.",
@@ -39,7 +73,7 @@
     "links": [
       {
         "text": "Visit Website",
-        "url": "https://simt.app"
+        "url": "https://simt.space"
       },
       {
         "text": "Play Store",

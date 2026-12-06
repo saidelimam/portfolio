@@ -3,8 +3,25 @@
  * Handles modal functionality for static project cards
  */
 
-import { sanitizeHTML, sanitizeURL, sanitizeEmbed, pauseAllMedia, getProjectTypeIcon } from './utils.js';
-import { setModalOpen, removeModalOpen, initializeModalCloseHandlers, initializeModalNavigation, handleModalIframeSpinner, initializeModalTouchSwipe, closeModal, resetModalStyles, activateFocusTrap, deactivateFocusTrap } from './modals.js';
+import {
+  sanitizeHTML,
+  sanitizeURL,
+  sanitizeEmbed,
+  pauseAllMedia,
+  getProjectTypeIcon,
+} from './utils.js';
+import {
+  setModalOpen,
+  removeModalOpen,
+  initializeModalCloseHandlers,
+  initializeModalNavigation,
+  handleModalIframeSpinner,
+  initializeModalTouchSwipe,
+  closeModal,
+  resetModalStyles,
+  activateFocusTrap,
+  deactivateFocusTrap,
+} from './modals.js';
 
 // Project data loaded from JSON file
 let projectsData = [];
@@ -20,7 +37,7 @@ async function loadProjectsData() {
     }
     const allProjects = await response.json();
     // Filter out hidden projects (only show projects where hidden is false or doesn't exist)
-    projectsData = allProjects.filter(project => project.hidden !== true);
+    projectsData = allProjects.filter((project) => project.hidden !== true);
     return projectsData;
   } catch (error) {
     console.error('Error loading projects data:', error);
@@ -49,6 +66,79 @@ function initializeProjectCards() {
 }
 
 /**
+ * Initialize the toggle that unfolds the projects beyond the featured six.
+ * The folded cards live in a collapsed, inert panel so keyboard focus never
+ * lands inside it; expanding measures the content, animates the panel open and
+ * then releases the height clamp so hover lifts and shadows are not clipped.
+ */
+function initializeProjectsExpansion() {
+  const toggle = document.querySelector('.projects-expand-toggle');
+  const panel = document.getElementById('projects-extra');
+  if (!toggle || !panel) return;
+
+  const label = toggle.querySelector('.projects-expand-label');
+
+  const isExpanded = () => toggle.getAttribute('aria-expanded') === 'true';
+
+  panel.inert = true;
+
+  /**
+   * Drop the height clamp once the panel has finished growing, so the folded
+   * cards' hover lifts and shadows are no longer clipped. Driven by the panel's
+   * own `max-height` transition, so the timing lives in the stylesheet alone and
+   * cannot drift from a hard-coded duration.
+   */
+  function releaseClamp() {
+    panel.removeEventListener('transitionend', handleTransitionEnd);
+    panel.removeEventListener('transitioncancel', handleTransitionEnd);
+    if (!isExpanded()) return;
+    panel.style.maxHeight = 'none';
+    panel.style.overflow = 'visible';
+  }
+
+  function handleTransitionEnd(event) {
+    if (event.target !== panel || event.propertyName !== 'max-height') return;
+    releaseClamp();
+  }
+
+  function expand() {
+    panel.inert = false;
+    panel.style.overflow = 'hidden';
+    panel.style.maxHeight = panel.scrollHeight + 'px';
+    panel.classList.add('is-expanded');
+    toggle.setAttribute('aria-expanded', 'true');
+    if (label) label.textContent = 'Show fewer projects';
+
+    panel.addEventListener('transitionend', handleTransitionEnd);
+    panel.addEventListener('transitioncancel', handleTransitionEnd);
+
+    // When the stylesheet gives the panel no duration (motion disabled) the
+    // transition never runs, so there would be no `transitionend` to release it.
+    const duration = parseFloat(getComputedStyle(panel).transitionDuration) || 0;
+    if (duration === 0) releaseClamp();
+  }
+
+  function collapse() {
+    panel.removeEventListener('transitionend', handleTransitionEnd);
+    panel.removeEventListener('transitioncancel', handleTransitionEnd);
+    panel.style.overflow = 'hidden';
+    panel.style.maxHeight = panel.scrollHeight + 'px';
+    // Force a reflow so the panel animates from its measured height to zero.
+    void panel.offsetHeight;
+    panel.classList.remove('is-expanded');
+    toggle.setAttribute('aria-expanded', 'false');
+    panel.style.maxHeight = '0px';
+    panel.inert = true;
+    if (label) label.textContent = 'Show all projects';
+  }
+
+  toggle.addEventListener('click', () => {
+    if (isExpanded()) collapse();
+    else expand();
+  });
+}
+
+/**
  * Open project modal with detailed information
  */
 function openProjectModal(projectIndex) {
@@ -56,7 +146,7 @@ function openProjectModal(projectIndex) {
   const modalContent = document.getElementById('modal-content');
 
   if (!modal || !modalContent) return;
-  
+
   // Reset any inline styles that might interfere with animations
   // This ensures normal animations work even after swipe-close
   resetModalStyles(modal, modalContent);
@@ -67,7 +157,9 @@ function openProjectModal(projectIndex) {
   const title = sanitizeHTML(project.title || '');
   const headline = sanitizeHTML(project.headline || '');
   const rawType = project.type || '';
-  const type = rawType ? sanitizeHTML(rawType.charAt(0).toUpperCase() + rawType.slice(1).toLowerCase()) : '';
+  const type = rawType
+    ? sanitizeHTML(rawType.charAt(0).toUpperCase() + rawType.slice(1).toLowerCase())
+    : '';
   const date = sanitizeHTML(project.date || '');
   const credits = sanitizeHTML(project.credits || '');
   const details = sanitizeHTML(project.details || '');
@@ -146,10 +238,10 @@ function openProjectModal(projectIndex) {
     if (embedContainer) {
       // Find all iframes in the embed container
       const iframes = embedContainer.querySelectorAll('iframe, embed, object');
-      
+
       if (iframes.length > 0) {
         // Store original src values and clear them temporarily
-        const originalSources = Array.from(iframes).map(iframe => {
+        const originalSources = Array.from(iframes).map((iframe) => {
           const src = iframe.getAttribute('src') || iframe.getAttribute('data');
           if (src) {
             iframe.removeAttribute('src');
@@ -159,7 +251,7 @@ function openProjectModal(projectIndex) {
           }
           return src;
         });
-        
+
         // Wait for modal animation to complete (300ms + 50ms buffer)
         setTimeout(() => {
           // Restore src attributes to start loading iframes
@@ -173,7 +265,7 @@ function openProjectModal(projectIndex) {
               }
             }
           });
-          
+
           // Handle loading spinner
           handleModalIframeSpinner(embedContainer);
         }, 350);
@@ -186,7 +278,7 @@ function openProjectModal(projectIndex) {
 
   // Initialize modal close handlers
   initializeModalCloseHandlers('project-modal', closeProjectModal);
-  
+
   // Initialize touch swipe-down to close on mobile
   initializeModalTouchSwipe('project-modal', closeProjectModal);
 
@@ -201,7 +293,7 @@ function openProjectModal(projectIndex) {
 function closeProjectModal(closeMethod = 'button') {
   const modal = document.getElementById('project-modal');
   const modalContent = document.getElementById('modal-content');
-  
+
   // Use the generic closeModal function from modals.js
   closeModal('project-modal', modalContent, closeMethod);
 
@@ -218,16 +310,20 @@ function closeProjectModal(closeMethod = 'button') {
 function initializeProjectModalNavigation() {
   const modalContent = document.getElementById('modal-content');
   if (!modalContent) return; // DOM not ready yet
-  
-  initializeModalNavigation('project-modal', () => {
-    pauseAllMedia(modalContent);
-    const modal = document.getElementById('project-modal');
-    if (modal) {
-      modal.classList.remove('active');
-    }
-    removeModalOpen();
-    deactivateFocusTrap(modal);
-  }, modalContent);
+
+  initializeModalNavigation(
+    'project-modal',
+    () => {
+      pauseAllMedia(modalContent);
+      const modal = document.getElementById('project-modal');
+      if (modal) {
+        modal.classList.remove('active');
+      }
+      removeModalOpen();
+      deactivateFocusTrap(modal);
+    },
+    modalContent
+  );
 }
 
 // Initialize modal navigation support when DOM is ready
@@ -239,4 +335,10 @@ if (document.readyState === 'loading') {
 }
 
 // Export functions as ESM module exports
-export { loadProjectsData, initializeProjectCards, openProjectModal, closeProjectModal };
+export {
+  loadProjectsData,
+  initializeProjectCards,
+  initializeProjectsExpansion,
+  openProjectModal,
+  closeProjectModal,
+};

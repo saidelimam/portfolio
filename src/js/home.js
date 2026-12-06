@@ -6,10 +6,20 @@
 
 // Import LESS styles for processing by Vite
 import '../styles/main.less';
-import { initializePerformanceOptimizations, initializeSmoothScrolling, initializeHeaderScrollEffect, initializeScrollToTop, initializePageLoadingSpinner } from './core.js';
+import {
+  initializePerformanceOptimizations,
+  initializeSmoothScrolling,
+  initializeHeaderScrollEffect,
+  initializeScrollToTop,
+  initializePageLoadingSpinner,
+} from './core.js';
 import { createScrollHandler } from './utils.js';
 import { initializeScrollReveal } from './reveal.js';
-import { loadProjectsData, initializeProjectCards } from './projects.js';
+import {
+  loadProjectsData,
+  initializeProjectCards,
+  initializeProjectsExpansion,
+} from './projects.js';
 import { BackgroundAnimation } from './background-canvas.js';
 
 // Constants
@@ -22,7 +32,7 @@ let bgAnimation = null;
 document.addEventListener('DOMContentLoaded', async function () {
   // Mark body as loaded to show content after CSS is ready
   document.body.classList.add('loaded');
-  
+
   // Performance and browser detection
   initializePerformanceOptimizations();
 
@@ -38,10 +48,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     await loadProjectsData();
     // Initialize project cards after data is loaded
     initializeProjectCards();
+    // Wire the toggle that unfolds the projects beyond the featured six
+    initializeProjectsExpansion();
   } catch (error) {
     console.error('Error initializing projects:', error);
   }
-  
+
   // Initialize home-specific features
   initializeAboutReadMore();
 
@@ -56,15 +68,15 @@ export function initializeAboutReadMore() {
   const readMoreLink = document.querySelector('.about-read-more');
   if (!readMoreLink) return;
 
-  readMoreLink.addEventListener('click', function(e) {
+  readMoreLink.addEventListener('click', function (e) {
     e.preventDefault();
     const container = this.closest('.about-description-container');
     const truncated = container.querySelector('.about-description-truncated');
     const full = container.querySelector('.about-description-full');
-    
+
     if (truncated && full) {
       const isExpanded = truncated.style.display === 'none';
-      
+
       if (isExpanded) {
         // Collapse
         truncated.style.display = 'inline';
@@ -84,7 +96,7 @@ export function initializeAboutReadMore() {
 
 /**
  * Initialize background animations control based on scroll position
- * Pauses all animations (body gradient, cinematic background, lights, dust particles) 
+ * Pauses all animations (body gradient, cinematic background, lights, dust particles)
  * when user scrolls past the threshold
  */
 function initializeBackgroundAnimations() {
@@ -123,7 +135,6 @@ function initializeBackgroundAnimations() {
       }
     }
   });
-  
+
   window.addEventListener('scroll', scrollHandler, { passive: true });
 }
-

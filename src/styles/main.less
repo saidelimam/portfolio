@@ -164,28 +164,59 @@
 //  Keyframes
 // -------------------------------------------------------------
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(34px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes scrollCue {
-  0% { transform: translateY(0); opacity: 0; }
-  35% { opacity: 1; }
-  100% { transform: translateY(14px); opacity: 0; }
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(14px);
+    opacity: 0;
+  }
 }
 
 // 4 roles + a duplicate of the first (5 track items, each 1.5em tall).
 // Ending at -6em shows the duplicate, so looping back to 0 is seamless.
 @keyframes rolesSlide {
-  0%, 13% { transform: translateY(0); }
-  17%, 30% { transform: translateY(-1.5em); }
-  34%, 47% { transform: translateY(-3em); }
-  51%, 64% { transform: translateY(-4.5em); }
-  68%, 100% { transform: translateY(-6em); }
+  0%,
+  13% {
+    transform: translateY(0);
+  }
+  17%,
+  30% {
+    transform: translateY(-1.5em);
+  }
+  34%,
+  47% {
+    transform: translateY(-3em);
+  }
+  51%,
+  64% {
+    transform: translateY(-4.5em);
+  }
+  68%,
+  100% {
+    transform: translateY(-6em);
+  }
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 // -------------------------------------------------------------
@@ -205,10 +236,18 @@
     transform: none;
   }
 }
-[data-reveal='left'] { transform: translateX(-44px); }
-[data-reveal='right'] { transform: translateX(44px); }
-[data-reveal='scale'] { transform: scale(0.92); }
-[data-reveal='fade'] { transform: none; }
+[data-reveal='left'] {
+  transform: translateX(-44px);
+}
+[data-reveal='right'] {
+  transform: translateX(44px);
+}
+[data-reveal='scale'] {
+  transform: scale(0.92);
+}
+[data-reveal='fade'] {
+  transform: none;
+}
 
 // Show everything immediately when motion is undesired / unsupported
 .no-reveal [data-reveal],
@@ -496,7 +535,10 @@ main {
   }
 
   @media (max-width: @breakpoint-md) {
-    &::before, &::after { display: none; }
+    &::before,
+    &::after {
+      display: none;
+    }
   }
 }
 
@@ -615,7 +657,8 @@ main {
     -webkit-user-drag: none;
     border: 1px solid @border-strong;
     padding: 5px;
-    background: linear-gradient(@surface, @surface) padding-box,
+    background:
+      linear-gradient(@surface, @surface) padding-box,
       @grad-warm-cool border-box;
     border: 2px solid transparent;
     box-shadow: @shadow-lg, @glow-amber;
@@ -627,7 +670,10 @@ main {
   }
 
   @media (max-width: @breakpoint-sm) {
-    img { width: 108px; height: 108px; }
+    img {
+      width: 108px;
+      height: 108px;
+    }
   }
 }
 
@@ -661,10 +707,16 @@ main {
   &:hover {
     transform: translateY(-4px);
     box-shadow: @glow-amber-hover, @shadow-lg;
-    &::after { transform: translateX(5px); }
+    &::after {
+      transform: translateX(5px);
+    }
   }
-  &:active { transform: translateY(-1px); }
-  &:focus-visible { .focus-ring(); }
+  &:active {
+    transform: translateY(-1px);
+  }
+  &:focus-visible {
+    .focus-ring();
+  }
 }
 
 // =============================================================
@@ -679,7 +731,9 @@ main {
   color: @text-light;
   text-wrap: pretty;
 
-  p { margin: 0 0 1rem; }
+  p {
+    margin: 0 0 1rem;
+  }
 }
 
 .about-read-more {
@@ -692,8 +746,14 @@ main {
   margin-left: 0.4rem;
   .transition(color, 0.2s);
 
-  &:hover { color: @amber-light; text-decoration: underline; }
-  &:focus-visible { .focus-ring(); border-radius: 2px; }
+  &:hover {
+    color: @amber-light;
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    .focus-ring();
+    border-radius: 2px;
+  }
 }
 
 .about-subsections {
@@ -780,7 +840,9 @@ main {
     transform: translateY(-3px);
     box-shadow: @glow-teal;
   }
-  &:focus-visible { .focus-ring(); }
+  &:focus-visible {
+    .focus-ring();
+  }
 }
 
 // =============================================================
@@ -818,7 +880,8 @@ main {
     inset: 0;
     z-index: -1;
     opacity: 0;
-    background: radial-gradient(120% 120% at 0% 0%, fade(@teal, 14%), transparent 45%),
+    background:
+      radial-gradient(120% 120% at 0% 0%, fade(@teal, 14%), transparent 45%),
       radial-gradient(120% 120% at 100% 100%, fade(@amber, 16%), transparent 45%);
     transition: opacity 0.5s @ease-out;
   }
@@ -844,8 +907,12 @@ main {
     transform: translateY(-8px);
     border-color: @border-strong;
     box-shadow: @shadow-lg;
-    &::before { opacity: 1; }
-    &::after { width: 100%; }
+    &::before {
+      opacity: 1;
+    }
+    &::after {
+      width: 100%;
+    }
   }
 
   .project-type-icon {
@@ -864,18 +931,36 @@ main {
     border: 1px solid fade(@white, 25%);
     .transition(transform, 0.35s);
 
-    .icon { pointer-events: none; }
-    &.tooltip-container { cursor: pointer; }
+    .icon {
+      pointer-events: none;
+    }
+    &.tooltip-container {
+      cursor: pointer;
+    }
 
-    &.project-type-dev { background: @type-dev-color; box-shadow: 0 4px 18px fade(@type-dev-color, 45%); }
-    &.project-type-film { background: @type-film-color; box-shadow: 0 4px 18px fade(@type-film-color, 45%); }
-    &.project-type-music { background: @type-music-color; box-shadow: 0 4px 18px fade(@type-music-color, 45%); }
-    &.project-type-community { background: @type-community-color; box-shadow: 0 4px 18px fade(@type-community-color, 45%); }
+    &.project-type-dev {
+      background: @type-dev-color;
+      box-shadow: 0 4px 18px fade(@type-dev-color, 45%);
+    }
+    &.project-type-film {
+      background: @type-film-color;
+      box-shadow: 0 4px 18px fade(@type-film-color, 45%);
+    }
+    &.project-type-music {
+      background: @type-music-color;
+      box-shadow: 0 4px 18px fade(@type-music-color, 45%);
+    }
+    &.project-type-community {
+      background: @type-community-color;
+      box-shadow: 0 4px 18px fade(@type-community-color, 45%);
+    }
     &:not(.project-type-dev):not(.project-type-film):not(.project-type-music):not(.project-type-community) {
       background: @amber;
     }
 
-    &:hover { transform: scale(1.12) rotate(4deg); }
+    &:hover {
+      transform: scale(1.12) rotate(4deg);
+    }
   }
 
   .project-header {
@@ -966,9 +1051,137 @@ main {
 // (Only descendants can query the card's container context — the card itself
 // can't query its own size, so its padding stays as declared above.)
 @container (max-width: 320px) {
-  .project-card h3 { font-size: 1.25rem; }
-  .project-card p { font-size: 0.92rem; }
-  .project-card .project-header { padding-right: 2rem; }
+  .project-card h3 {
+    font-size: 1.25rem;
+  }
+  .project-card p {
+    font-size: 0.92rem;
+  }
+  .project-card .project-header {
+    padding-right: 2rem;
+  }
+}
+
+// -------------------------------------------------------------
+//  Folded remainder of the project grid
+//  The featured grid shows the latest six cards; every other project sits in
+//  this panel, folded behind the centered toggle below it.
+//
+//  Folding is an enhancement, never a requirement: everything that hides cards
+//  or the toggle lives inside `@media (scripting: enabled)`. With scripting off
+//  (or where the query is unsupported) the base cascade applies, so the panel is
+//  simply a second grid with every card visible and no toggle — nothing would
+//  answer its click — and no card can be left behind a dead control.
+// -------------------------------------------------------------
+.projects-extra {
+  // Re-create the grid's row gap between the featured grid and the first
+  // folded row (the panel itself has no height to give it).
+  .projects-grid {
+    padding-top: 1.6rem;
+  }
+}
+
+// The toggle only exists where scripting can run it.
+.projects-expand {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  .projects-extra {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.75s @ease-out;
+  }
+
+  // A folded card starts faded and slightly lowered, then eases in with a small
+  // stagger once the panel expands. `translate` is used instead of `transform` so
+  // the card's hover lift keeps working on top of the entrance offset.
+  .project-card-extra {
+    opacity: 0;
+    translate: 0 22px;
+    transition:
+      opacity 0.6s @ease-out var(--extra-delay, 0ms),
+      translate 0.6s @ease-out var(--extra-delay, 0ms),
+      transform 0.5s @ease-out 0s;
+  }
+
+  .projects-extra.is-expanded .project-card-extra {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  // Centered "show all projects" link (a button, styled as a link so the toggle
+  // stays keyboard and screen-reader operable)
+  .projects-expand {
+    display: block;
+    margin-top: clamp(2.25rem, 4.5vw, 3.25rem);
+    text-align: center;
+  }
+}
+
+// Motion-free environments: show folded cards immediately, skip the panel tween.
+.no-reveal .project-card-extra,
+.low-performance .project-card-extra,
+.opera-no-animations .project-card-extra {
+  opacity: 1;
+  translate: 0 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projects-extra,
+  .project-card-extra {
+    transition: none;
+  }
+
+  .project-card-extra {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.projects-expand-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.35rem 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 2px;
+  background: none;
+  font-family: @font-ui;
+  font-size: 0.8rem;
+  font-weight: @font-weight-medium;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: @amber;
+  cursor: pointer;
+  .transition(all, 0.25s);
+
+  .projects-expand-icon {
+    display: inline-block;
+    font-size: 0.95rem;
+    line-height: 1;
+    transition: transform 0.4s @ease-out;
+
+    &::before {
+      content: '\2193';
+    }
+  }
+
+  &:hover {
+    color: @amber-light;
+    border-bottom-color: fade(@amber-light, 55%);
+  }
+
+  &:focus-visible {
+    .focus-ring();
+    border-radius: 2px;
+  }
+
+  &[aria-expanded='true'] .projects-expand-icon {
+    transform: rotate(180deg);
+  }
 }
 
 // Shared link pill (project cards + project modal)
@@ -1000,7 +1213,9 @@ main {
     transform: translateY(-3px);
     box-shadow: @glow-teal;
   }
-  &:focus-visible { .focus-ring(); }
+  &:focus-visible {
+    .focus-ring();
+  }
 }
 
 // =============================================================
@@ -1027,7 +1242,9 @@ footer {
     text-decoration: none;
     .transition(color, 0.25s);
 
-    &:hover { color: @amber; }
+    &:hover {
+      color: @amber;
+    }
   }
 }
 
@@ -1078,6 +1295,11 @@ footer {
 //  Responsive
 // =============================================================
 @media (max-width: @breakpoint-md) {
-  .hero { min-height: 100svh; padding: 6rem 0 4rem; }
-  .section { padding: 4rem 0; }
+  .hero {
+    min-height: 100svh;
+    padding: 6rem 0 4rem;
+  }
+  .section {
+    padding: 4rem 0;
+  }
 }
