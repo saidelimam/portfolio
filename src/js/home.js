@@ -131,32 +131,55 @@ function initializeBackgroundAnimations() {
     document.body.classList.contains('low-performance') ||
     document.body.classList.contains('opera-no-animations');
 
-  if (prefersReducedMotion || lowPerformance) {
+  if (prefersReducedMotion || lowPerformance || prefersReducedData()) {
     return;
   }
 
-  // Initialize the new canvas-based background animation
-  bgAnimation = new BackgroundAnimation('background-canvas');
-  bgAnimation.start();
+  const startCanvas = () => {
+    // Initialize the new canvas-based background animation
+    bgAnimation = new BackgroundAnimation('background-canvas');
+    bgAnimation.start();
 
-  const scrollHandler = createScrollHandler(() => {
-    const scrollY = window.scrollY;
-    const shouldPause = scrollY > ANIMATION_PAUSE_SCROLL_THRESHOLD;
+    const scrollHandler = createScrollHandler(() => {
+      const scrollY = window.scrollY;
+      const shouldPause = scrollY > ANIMATION_PAUSE_SCROLL_THRESHOLD;
 
-    // Add/remove class to body to pause all animations via CSS:
-    // - Body gradient animation (gradientShift)
-    if (shouldPause) {
-      if (!document.body.classList.contains('animations-paused')) {
-        document.body.classList.add('animations-paused');
-        if (bgAnimation) bgAnimation.stop();
+      // Add/remove class to body to pause all animations via CSS:
+      // - Body gradient animation (gradientShift)
+      if (shouldPause) {
+        if (!document.body.classList.contains('animations-paused')) {
+          document.body.classList.add('animations-paused');
+          if (bgAnimation) bgAnimation.stop();
+        }
+      } else {
+        if (document.body.classList.contains('animations-paused')) {
+          document.body.classList.remove('animations-paused');
+          if (bgAnimation) bgAnimation.start();
+        }
       }
-    } else {
-      if (document.body.classList.contains('animations-paused')) {
-        document.body.classList.remove('animations-paused');
-        if (bgAnimation) bgAnimation.start();
-      }
-    }
-  });
+    });
 
-  window.addEventListener('scroll', scrollHandler, { passive: true });
+    window.addEventListener('scroll', scrollHandler, { passive: true });
+  };
+
+  // Let the hero paint first: a full-screen canvas that repaints every frame
+  // would otherwise compete with the page's own first paint.
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(startCanvas, { timeout: 2000 });
+  } else {
+    window.setTimeout(startCanvas, 200);
+  }
+}
+
+/**
+ * Honour Save-Data and the reduced-data media query: the canvas is decoration,
+ * so it stays off for visitors who asked to save bandwidth.
+ */
+function prefersReducedData() {
+  const connection = navigator.connection;
+  if (connection && connection.saveData) return true;
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-data: reduce)').matches
+  );
 }

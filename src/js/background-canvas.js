@@ -44,23 +44,31 @@ export class BackgroundAnimation {
       opacity: 0.7,
       gradients: [
         { x: 0.2, y: 0.3, radius: 460, color: 'rgba(70, 211, 192, 0.30)' },
-        { x: 0.8, y: 0.7, radius: 820, color: 'rgba(240, 163, 94, 0.30)' }
+        { x: 0.8, y: 0.7, radius: 820, color: 'rgba(240, 163, 94, 0.30)' },
       ],
       // lightMovement1 keyframes logic
       getPosition: (progress) => {
-        let tx = 0, ty = 0, scale = 1;
+        let tx = 0,
+          ty = 0,
+          scale = 1;
         if (progress < 0.33) {
           const p = progress / 0.33;
-          tx = p * 0.15; ty = p * 0.15; scale = 1 + p * 0.25;
+          tx = p * 0.15;
+          ty = p * 0.15;
+          scale = 1 + p * 0.25;
         } else if (progress < 0.66) {
           const p = (progress - 0.33) / 0.33;
-          tx = 0.15 - p * 0.30; ty = 0.15 - p * 0.30; scale = 1.25 - p * 0.40;
+          tx = 0.15 - p * 0.3;
+          ty = 0.15 - p * 0.3;
+          scale = 1.25 - p * 0.4;
         } else {
           const p = (progress - 0.66) / 0.34;
-          tx = -0.15 + p * 0.15; ty = -0.15 + p * 0.15; scale = 0.85 + p * 0.15;
+          tx = -0.15 + p * 0.15;
+          ty = -0.15 + p * 0.15;
+          scale = 0.85 + p * 0.15;
         }
         return { tx, ty, scale };
-      }
+      },
     });
 
     // Light 2 - Duration 30s
@@ -70,20 +78,26 @@ export class BackgroundAnimation {
       opacity: 0.5,
       gradients: [
         { x: 0.6, y: 0.5, radius: 380, color: 'rgba(122, 240, 224, 0.16)' },
-        { x: 0.4, y: 0.2, radius: 380, color: 'rgba(255, 194, 138, 0.18)' }
+        { x: 0.4, y: 0.2, radius: 380, color: 'rgba(255, 194, 138, 0.18)' },
       ],
       // lightMovement2 keyframes logic
       getPosition: (progress) => {
-        let tx = 0, ty = 0, scale = 1;
+        let tx = 0,
+          ty = 0,
+          scale = 1;
         if (progress < 0.5) {
           const p = progress / 0.5;
-          tx = p * 0.25; ty = -p * 0.25; scale = 1 + p * 0.45;
+          tx = p * 0.25;
+          ty = -p * 0.25;
+          scale = 1 + p * 0.45;
         } else {
           const p = (progress - 0.5) / 0.5;
-          tx = 0.25 - p * 0.25; ty = -0.25 + p * 0.25; scale = 1.45 - p * 0.45;
+          tx = 0.25 - p * 0.25;
+          ty = -0.25 + p * 0.25;
+          scale = 1.45 - p * 0.45;
         }
         return { tx, ty, scale };
-      }
+      },
     });
 
     // Initialize Dust Particles (floating film dust)
@@ -94,11 +108,11 @@ export class BackgroundAnimation {
         y: Math.random(),
         // Randomized slow drift (normalized units per ms)
         // Adjust these values to change the speed of the drift
-        vx: (Math.random() - 0.5) * 0.00004, 
+        vx: (Math.random() - 0.5) * 0.00004,
         vy: (Math.random() - 0.5) * 0.00004,
         size: 10 + Math.random() * 10,
         blinkDuration: 6000 + Math.random() * 4000,
-        blinkDelay: Math.random() * 8000
+        blinkDelay: Math.random() * 8000,
       });
     }
   }
@@ -106,9 +120,12 @@ export class BackgroundAnimation {
   resize() {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    
-    // Support high DPI screens
-    const dpr = window.devicePixelRatio || 1;
+
+    // Soft light leaks and dust do not need a full device-pixel backing store:
+    // past ~1.5x the extra pixels are invisible here, while the fill cost of the
+    // full-screen gradients grows with the square of the ratio. Measured at a
+    // 1440x1000 viewport this is 12.96 MP at DPR 3 versus 3.24 MP with the cap.
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.canvas.width = this.width * dpr;
     this.canvas.height = this.height * dpr;
     this.canvas.style.width = `${this.width}px`;
@@ -137,27 +154,31 @@ export class BackgroundAnimation {
     // Calculate delta time for smooth movement independent of frame rate
     const deltaTime = time - this.lastTime;
     this.lastTime = time;
-    
+
     this.ctx.clearRect(0, 0, this.width, this.height);
 
     // Draw Spotlights
-    this.lights.forEach(light => {
+    this.lights.forEach((light) => {
       const progress = (time % light.duration) / light.duration;
       const { tx, ty, scale } = light.getPosition(progress);
-      
+
       this.ctx.save();
       this.ctx.globalAlpha = light.opacity;
-      
+
       // We apply the movement to each gradient center
-      light.gradients.forEach(g => {
+      light.gradients.forEach((g) => {
         // Position relative to viewport
         const centerX = (g.x + tx) * this.width;
         const centerY = (g.y + ty) * this.height;
         const radius = g.radius * scale;
 
         const gradient = this.ctx.createRadialGradient(
-          centerX, centerY, 0,
-          centerX, centerY, radius
+          centerX,
+          centerY,
+          0,
+          centerX,
+          centerY,
+          radius
         );
         gradient.addColorStop(0, g.color);
         gradient.addColorStop(0.7, 'transparent');
@@ -165,12 +186,12 @@ export class BackgroundAnimation {
         this.ctx.fillStyle = gradient;
         this.ctx.fillRect(0, 0, this.width, this.height);
       });
-      
+
       this.ctx.restore();
     });
 
     // Draw Dust Particles
-    this.particles.forEach(p => {
+    this.particles.forEach((p) => {
       // Update position based on random vector (velocity) and deltaTime
       p.x += p.vx * deltaTime;
       p.y += p.vy * deltaTime;
@@ -182,14 +203,14 @@ export class BackgroundAnimation {
       if (p.y > 1) p.y = 0;
 
       const blinkProgress = ((time + p.blinkDelay) % p.blinkDuration) / p.blinkDuration;
-      
+
       // Blink opacity logic
       let opacity = 0;
       if (blinkProgress < 0.05) {
         opacity = blinkProgress / 0.05;
       } else if (blinkProgress < 0.25) {
         opacity = 1;
-      } else if (blinkProgress < 0.50) {
+      } else if (blinkProgress < 0.5) {
         opacity = 1 - (blinkProgress - 0.25) / 0.25;
       } else {
         opacity = 0;
@@ -198,11 +219,8 @@ export class BackgroundAnimation {
       if (opacity > 0) {
         const x = p.x * this.width;
         const y = p.y * this.height;
-        
-        const gradient = this.ctx.createRadialGradient(
-          x, y, 0,
-          x, y, p.size
-        );
+
+        const gradient = this.ctx.createRadialGradient(x, y, 0, x, y, p.size);
         gradient.addColorStop(0, `rgba(255, 240, 214, ${opacity * 0.06})`);
         // gradient.addColorStop(0.7, 'transparent');
 
@@ -216,4 +234,3 @@ export class BackgroundAnimation {
     this.animationId = requestAnimationFrame(this.animate);
   }
 }
-
