@@ -474,5 +474,4 @@ export {
   initializeArchiveProjectCards,
   openProjectModal,
   openProjectFromHash,
-  closeProjectModal,
 };

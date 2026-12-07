@@ -41,18 +41,23 @@ function projectArtwork(type) {
   }
 
   if (type === 'film') {
+    // A 35mm strip on the diagonal, with the frame windows fading out towards
+    // the crop, and an iris behind it: the lens and the film, the two halves of
+    // the craft. Everything sits above the card art's bottom fade.
     return `${open}
-      <circle cx="316" cy="66" r="96" opacity=".22" />
-      <circle cx="316" cy="66" r="64" opacity=".35" />
-      <circle cx="316" cy="66" r="32" opacity=".5" />
-      <path opacity=".55" d="M316 20 364 112M264 48 368 84M286 118 346 22" />
-      <path opacity=".3" d="M0 158H400" />
-      <g opacity=".55">
-        <rect x="28" y="170" width="24" height="14" rx="3" />
-        <rect x="68" y="170" width="24" height="14" rx="3" />
-        <rect x="108" y="170" width="24" height="14" rx="3" />
-        <rect x="148" y="170" width="24" height="14" rx="3" />
+      <g transform="rotate(-14 310 66)" opacity=".55">
+        <rect x="210" y="14" width="238" height="104" rx="9" />
+        <path d="M222 28H436" stroke-width="7" stroke-dasharray="7 11" opacity=".7" />
+        <path d="M222 104H436" stroke-width="7" stroke-dasharray="7 11" opacity=".7" />
+        <rect x="228" y="44" width="58" height="44" rx="5" opacity=".9" />
+        <rect x="300" y="44" width="58" height="44" rx="5" opacity=".55" />
+        <rect x="372" y="44" width="58" height="44" rx="5" opacity=".3" />
       </g>
+      <circle cx="138" cy="82" r="52" opacity=".22" />
+      <path d="M168 82 153 108 123 108 108 82 123 56 153 56Z" opacity=".8" />
+      <path d="M168 82 186.9 99.8M153 108 147 133.2M123 108 98.2 115.4M108 82 89.1 64.2M123 56 129 30.8M153 56 177.8 48.6" opacity=".38" />
+      <circle cx="138" cy="82" r="5" fill="currentColor" stroke="none" opacity=".85" />
+      <path d="M0 148H400" opacity=".16" />
     </svg>`;
   }
 
@@ -106,11 +111,10 @@ function projectMark(project) {
 }
 
 /**
- * Shared card shell. `identifier` is either the runtime modal index (home grid)
- * or the slug (archive page), and `trigger` is the card's activator — a button on
- * the home grid, a permalink on the archive.
+ * Shared card shell: `trigger` is the card's activator — a button on the home
+ * grid, a permalink on the archive.
  */
-function cardHTML(project, { identifier, trigger, extraIndex }) {
+function cardHTML(project, { trigger, extraIndex }) {
   const typeIcon = getProjectTypeIcon(project.type);
   const capitalizedType = project.type
     ? project.type.charAt(0).toUpperCase() + project.type.slice(1).toLowerCase()
@@ -121,7 +125,7 @@ function cardHTML(project, { identifier, trigger, extraIndex }) {
     : `class="project-card project-type-${project.type}" data-reveal`;
   const firstLink = project.links && project.links.length > 0 ? project.links[0] : null;
 
-  return `<li ${cardAttributes} data-project="${identifier}">
+  return `<li ${cardAttributes}>
                       <div class="project-card-art" aria-hidden="true">
                           ${projectArtwork(project.type)}
                       </div>
@@ -139,7 +143,7 @@ function cardHTML(project, { identifier, trigger, extraIndex }) {
                               <span class="project-card-open">View project</span>
                               ${
                                 firstLink
-                                  ? `<a href="${sanitizeURL(firstLink.url)}" target="_blank" class="project-link project-card-ext" rel="noopener noreferrer">${sanitizeHTML(firstLink.text)}</a>`
+                                  ? `<a href="${sanitizeURL(firstLink.url)}" target="_blank" class="project-link" rel="noopener noreferrer">${sanitizeHTML(firstLink.text)}</a>`
                                   : ''
                               }
                           </div>
@@ -169,8 +173,7 @@ function projectSlug(project) {
 function renderArchiveCard(project) {
   const slug = projectSlug(project);
   return cardHTML(project, {
-    identifier: slug,
-    trigger: `<a class="project-card-trigger" href="/#project/${slug}">${sanitizeHTML(project.title)}</a>`,
+    trigger: `<a class="project-card-trigger" href="/#project/${slug}" aria-haspopup="dialog">${sanitizeHTML(project.title)}</a>`,
   });
 }
 
@@ -203,7 +206,6 @@ export default function projectsPlugin() {
 
         const renderHomeCard = (project, index, extraIndex) =>
           cardHTML(project, {
-            identifier: index,
             extraIndex,
             trigger: `<button type="button" class="project-card-trigger" data-project-trigger="${index}" aria-haspopup="dialog">${sanitizeHTML(project.title)}</button>`,
           });

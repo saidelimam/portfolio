@@ -1,6 +1,6 @@
 // =============================================================
 //  TOOLTIPS — floating label bubble (desktop hover)
-//  Used by social links and project-type icons.
+//  Used by the hero's social links.
 // =============================================================
 @import 'variables.less';
 
@@ -47,27 +47,6 @@
   transform: translateX(-50%) translateY(-8px);
 }
 
-// Tooltip to the left (project type icons)
-.tooltip-container .tooltip.tooltip-left {
-  bottom: auto;
-  top: 50%;
-  left: auto;
-  right: 100%;
-  transform: translateY(-50%) translateX(-8px);
-
-  &::after {
-    top: 50%;
-    left: 100%;
-    transform: translateY(-50%);
-    border: 6px solid transparent;
-    border-left-color: @surface-3;
-  }
-}
-
-.tooltip-container:hover .tooltip.tooltip-left {
-  transform: translateY(-50%) translateX(-12px);
-}
-
 // On mobile, social links become labelled buttons (see links.less),
 // so the floating bubble is hidden.
 @media (max-width: @breakpoint-md) {
@@ -78,5 +57,7 @@
     flex-direction: column;
     width: 100%;
   }
-  .tooltip { display: none; }
+  .tooltip {
+    display: none;
+  }
 }
