@@ -26,6 +26,10 @@ import {
 // Project data loaded from JSON file
 let projectsData = [];
 
+// Set when a project modal is reached from the /work archive, so dismissing it
+// can hand the visitor back to the archive instead of stranding them on home.
+let restoreArchiveOnClose = false;
+
 /**
  * Stable slug for a project permalink. The JSON stores it; the derived fallback
  * keeps older data files working.
@@ -342,6 +346,14 @@ function closeProjectModal(closeMethod = 'button') {
   // Release the focus trap and return focus to the card that opened the modal
   deactivateFocusTrap(modal);
 
+  if (restoreArchiveOnClose) {
+    // The visitor picked this project from /work: step back to the archive they
+    // left, rather than dropping them on the home page with their place lost.
+    restoreArchiveOnClose = false;
+    history.back();
+    return;
+  }
+
   // Restore URL to original without adding history entry
   history.replaceState(null, '', window.location.pathname);
 }
@@ -356,6 +368,8 @@ function initializeProjectModalNavigation() {
   initializeModalNavigation(
     'project-modal',
     () => {
+      // Browser back already moved us; a pending archive return would be stale.
+      restoreArchiveOnClose = false;
       pauseAllMedia(modalContent);
       const modal = document.getElementById('project-modal');
       if (modal) {
@@ -387,6 +401,10 @@ function openProjectFromHash() {
   const slug = decodeURIComponent(match[1]);
   const index = projectsData.findIndex((project) => projectSlug(project) === slug);
   if (index === -1) return false;
+
+  // Remember where the permalink was followed from: archive cards navigate to
+  // the home page, and closing that modal should put the visitor back on /work.
+  restoreArchiveOnClose = history.length > 1 && /\/work\/?$/.test(document.referrer || '');
 
   openProjectModal(index, { updateHistory: false });
   return true;

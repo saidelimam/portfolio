@@ -189,25 +189,27 @@
 }
 
 // 4 roles + a duplicate of the first (5 track items, each 1.5em tall).
-// Ending at -6em shows the duplicate, so looping back to 0 is seamless.
+// Ending at -6em shows that duplicate, which is pixel-identical to 0em, so the
+// loop is seamless. Four dwells of 20% and four slides of 5% fill the cycle:
+// each role — the first one included — holds the spotlight for the same 2.4s,
+// and the wrap from -6em back to 0em lands mid-dwell instead of extending it.
 @keyframes rolesSlide {
   0%,
-  13% {
+  20% {
     transform: translateY(0);
   }
-  17%,
-  30% {
+  25%,
+  45% {
     transform: translateY(-1.5em);
   }
-  34%,
-  47% {
+  50%,
+  70% {
     transform: translateY(-3em);
   }
-  51%,
-  64% {
+  75%,
+  95% {
     transform: translateY(-4.5em);
   }
-  68%,
   100% {
     transform: translateY(-6em);
   }
@@ -664,8 +666,10 @@ main {
     box-shadow: @shadow-lg, @glow-amber;
     .transition(transform, 0.5s);
 
-    &:hover {
-      transform: scale(1.06) translateY(-4px);
+    @media (hover: hover) {
+      &:hover {
+        transform: scale(1.06) translateY(-4px);
+      }
     }
   }
 
@@ -674,6 +678,152 @@ main {
       width: 108px;
       height: 108px;
     }
+  }
+}
+
+// Tap-to-enlarge portrait. JS adds .is-tappable only for coarse pointers, so
+// mouse users never see the prompt.
+.profile-picture.is-tappable {
+  position: relative;
+  cursor: zoom-in;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: none;
+
+    img {
+      .focus-ring();
+    }
+  }
+
+  // Expand glyph riding the frame's lower-right rim — the "you can tap this"
+  // cue a hover glow cannot give on a touch screen.
+  &::after {
+    content: '';
+    position: absolute;
+    right: calc(50% - 59px);
+    bottom: 7px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid @border-strong;
+    background: @surface-3
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0a35e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6'/%3E%3C/svg%3E")
+      center / 13px 13px no-repeat;
+    box-shadow: @shadow-md;
+    pointer-events: none;
+  }
+
+  // The photo steps aside while its enlarged copy is in flight.
+  &.is-zoomed img {
+    opacity: 0;
+  }
+
+  @media (max-width: @breakpoint-sm) {
+    &::after {
+      right: calc(50% - 50px);
+      bottom: 3px;
+      width: 23px;
+      height: 23px;
+    }
+  }
+}
+
+// =============================================================
+//  PORTRAIT VIEWER (touch)
+// =============================================================
+.portrait-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: @z-modal + 2;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  pointer-events: none;
+  overscroll-behavior: contain;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &.is-visible {
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+// Blur and dim are fixed; only the opacity animates, which keeps the fade to a
+// single composited layer instead of a per-frame backdrop blur on mobile.
+.portrait-zoom-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(115% 115% at 50% 38%, rgba(12, 14, 20, 0.62) 0%, rgba(5, 6, 10, 0.88) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(0.85);
+  backdrop-filter: blur(16px) saturate(0.85);
+  opacity: 0;
+  transition: opacity @transition-normal;
+
+  .portrait-zoom.is-open & {
+    opacity: 1;
+  }
+}
+
+.portrait-zoom-image {
+  position: absolute;
+  left: calc(50% - var(--zoom-size, 300px) / 2);
+  top: calc(50% - var(--zoom-size, 300px) / 2);
+  width: var(--zoom-size, 300px);
+  height: var(--zoom-size, 300px);
+  border-radius: 50%;
+  object-fit: cover;
+  transform-origin: top left;
+  will-change: transform;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  background:
+    linear-gradient(@surface, @surface) padding-box,
+    @grad-warm-cool border-box;
+  border: calc(var(--zoom-size, 300px) * 0.0185) solid transparent;
+  padding: calc(var(--zoom-size, 300px) * 0.045);
+  box-shadow:
+    0 40px 120px -28px rgba(0, 0, 0, 0.9),
+    0 0 70px -12px fade(@amber, 40%);
+}
+
+.portrait-zoom-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + var(--zoom-size, 300px) / 2 + 1.4rem);
+  text-align: center;
+  font-family: @font-ui;
+  font-size: 0.72rem;
+  font-weight: @font-weight-medium;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: fade(@text-color, 55%);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.4s ease 0.15s,
+    transform 0.4s @ease-out 0.15s;
+  pointer-events: none;
+
+  .portrait-zoom.is-open & {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.portrait-zoom:not(.is-visible) .portrait-zoom-image {
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-zoom-backdrop,
+  .portrait-zoom-hint {
+    transition-duration: 0.15s;
+    transition-delay: 0s;
   }
 }
 
@@ -756,92 +906,143 @@ main {
   }
 }
 
-.about-subsections {
-  display: grid;
-  gap: clamp(2rem, 5vw, 4rem);
+.about-trusted {
   margin-top: clamp(3rem, 6vw, 4.5rem);
-
-  @media (min-width: @breakpoint-md-up) {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
-.about-subsection {
-  h3 {
-    font-family: @font-ui;
-    font-size: 0.82rem;
-    font-weight: @font-weight-medium;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    color: @text-dim;
-    text-align: center;
-    margin-bottom: 1.6rem;
-  }
-}
-
-// Skills — luminous outlined pills
-.skills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  .flex-center();
-}
-
-.skill-tag {
+.about-trusted-heading {
   font-family: @font-ui;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: @font-weight-medium;
-  color: @text-color;
-  padding: 0.6rem 1.25rem;
-  border-radius: @border-radius-full;
-  border: 1px solid @border-strong;
-  background: @surface-2;
-  position: relative;
-  .transition(all, 0.3s);
-  cursor: default;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: @text-dim;
+  text-align: center;
+  margin: 0 0 1.9rem;
+}
 
-  &:hover {
-    color: @text-on-accent;
-    background: @grad-warm-cool;
-    border-color: transparent;
-    transform: translateY(-3px);
-    box-shadow: @glow-amber;
+// Full-bleed ticker. Two identical lists sit side by side on one track; the
+// track slides exactly its own width, so the second list lands where the first
+// began and the loop reads as endless. The mask dissolves both edges into the
+// page, and hovering or focusing a link stops the motion to read it.
+.trusted-marquee {
+  position: relative;
+  overflow: hidden;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding: 0.35rem 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+
+  &:hover .marquee-track,
+  &:focus-within .marquee-track {
+    animation-play-state: paused;
   }
 }
 
-// Companies — refined glass chips
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: trustedMarquee 46s linear infinite;
+  will-change: transform;
+}
+
+@keyframes trustedMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 .companies {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+  padding: 0 1rem 0 0;
   list-style: none;
-  .flex-center();
 }
 
 .company-item {
   display: flex;
 }
 
+// Glass pill with a warm-to-cool monogram, so the banner reads as a row of
+// marks rather than a wall of text.
 .company-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
   font-family: @font-ui;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: @font-weight-medium;
+  letter-spacing: 0.02em;
   color: @text-light;
   text-decoration: none;
-  padding: 0.6rem 1.25rem;
+  white-space: nowrap;
+  padding: 0.45rem 1.1rem 0.45rem 0.5rem;
   border-radius: @border-radius-full;
   border: 1px solid @border;
-  background: transparent;
+  background: @surface-2;
   .transition(all, 0.3s);
 
   &:hover {
-    color: @teal-light;
+    color: @text-color;
     border-color: fade(@teal, 55%);
-    transform: translateY(-3px);
+    background: @surface-3;
+    transform: translateY(-2px);
     box-shadow: @glow-teal;
   }
   &:focus-visible {
     .focus-ring();
+  }
+}
+
+.company-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  font-family: @font-ui;
+  font-size: 0.64rem;
+  font-weight: @font-weight-medium;
+  letter-spacing: 0;
+  color: @text-on-accent;
+  background: @grad-warm-cool;
+}
+
+// No motion: drop the duplicate list, stop the animation and let the names wrap
+// into a normal centred row.
+@media (prefers-reduced-motion: reduce) {
+  .trusted-marquee {
+    overflow: visible;
+    width: auto;
+    margin-left: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .marquee-track {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    animation: none;
+    will-change: auto;
+  }
+
+  .companies {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-right: 0;
+  }
+
+  .companies[aria-hidden='true'] {
+    display: none;
   }
 }
 

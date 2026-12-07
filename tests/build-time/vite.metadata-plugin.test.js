@@ -6,7 +6,7 @@ import metadataPlugin from '../../plugins/vite.metadata-plugin.js';
 describe('Vite Metadata Plugin', () => {
   // Persistent test metadata file path
   const testMetadataPath = resolve(process.cwd(), 'tests/mocks/test-metadata.json');
-  
+
   const mockMetadata = {
     facebookAppId: '791925360318781',
     themeColor: '#c2185b',
@@ -31,7 +31,7 @@ describe('Vite Metadata Plugin', () => {
   function createPluginWithTestMetadata() {
     return metadataPlugin({ metadataPath: testMetadataPath });
   }
-  
+
   // Helper to restore default metadata after tests that modify it
   function restoreDefaultMetadata() {
     writeFileSync(testMetadataPath, JSON.stringify(mockMetadata), 'utf-8');
@@ -65,7 +65,6 @@ describe('Vite Metadata Plugin', () => {
           <h1>{{HERO_H1}}</h1>
           <p>{{HERO_TAGLINE}}</p>
           <div>{{ABOUT_DESCRIPTION}}</div>
-          <div>{{SKILLS}}</div>
           <div>{{COMPANIES}}</div>
         </body>
       </html>
@@ -90,7 +89,6 @@ describe('Vite Metadata Plugin', () => {
     expect(result).not.toContain('{{HERO_H1}}');
     expect(result).not.toContain('{{HERO_TAGLINE}}');
     expect(result).not.toContain('{{ABOUT_DESCRIPTION}}');
-    expect(result).not.toContain('{{SKILLS}}');
     expect(result).not.toContain('{{COMPANIES}}');
   });
 
@@ -141,36 +139,34 @@ describe('Vite Metadata Plugin', () => {
     }
   });
 
-  it('should generate correct skills HTML', () => {
-    const html = '<div>{{SKILLS}}</div>';
-    const plugin = createPluginWithTestMetadata();
-    const result = plugin.transformIndexHtml(html, { path: 'index.html' });
-
-    // Check each skill is wrapped in a span with correct classes
-    mockMetadata.skills.forEach((skill) => {
-      expect(result).toContain(`<span class="skill-tag" role="listitem">${skill}</span>`);
-    });
-
-    // Check structure
-    expect(result).toContain('skill-tag');
-    expect(result).toContain('role="listitem"');
-    expect(result).not.toContain('{{SKILLS}}');
-  });
-
-  it('should generate correct companies HTML', () => {
+  it('should render the companies as a seamless looping banner', () => {
     const html = '<div>{{COMPANIES}}</div>';
     const plugin = createPluginWithTestMetadata();
     const result = plugin.transformIndexHtml(html, { path: 'index.html' });
 
-    // Check each company is wrapped in a link with correct attributes
+    // The track holds the list twice so it can slide one full width and loop.
+    expect(result).toContain('class="trusted-marquee"');
+    expect(result).toContain('class="marquee-track"');
+    expect(result.match(/class="companies"/g)).toHaveLength(2);
+    expect(result).toContain(
+      '<ul class="companies" role="list" aria-label="Companies worked with">'
+    );
+
+    // The duplicate copy is hidden from assistive tech and the tab order.
+    expect(result).toContain('<ul class="companies" aria-hidden="true">');
+    expect(result).toContain('tabindex="-1"');
+
     mockMetadata.companies.forEach((company) => {
       expect(result).toContain(`href="${company.url}"`);
       expect(result).toContain(`aria-label="${company.name} company"`);
-      expect(result).toContain(`>${company.name}</a>`);
+      expect(result).toContain(`<span class="company-name">${company.name}</span>`);
+      expect(
+        result.match(new RegExp(`<span class="company-name">${company.name}</span>`, 'g'))
+      ).toHaveLength(2);
     });
 
-    // Check structure: each company link is wrapped in a real list item so the
-    // anchor keeps its implicit "link" role (role="listitem" is invalid on <a>).
+    // Each link is wrapped in a real list item so the anchor keeps its implicit
+    // "link" role (role="listitem" is invalid on <a>).
     expect(result).toContain('company-tag');
     expect(result).toContain('target="_blank"');
     expect(result).toContain('rel="noopener noreferrer"');

@@ -9,6 +9,17 @@ import { getProjectTypeIcon } from '../utils/project-icons.js';
 const FEATURED_PROJECT_COUNT = 6;
 
 /**
+ * Project icons in projects.json are stored without a leading slash
+ * ("img/icon/simtx.webp"). That resolves against the site root on the home page
+ * but not on /work, where it would point at /work/img/... and 404, so make the
+ * path root-absolute before it reaches the markup.
+ */
+function iconSource(icon) {
+  if (!icon) return '';
+  return /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(icon) ? icon : `/${icon}`;
+}
+
+/**
  * Render one project card. `index` is the position among visible projects, which
  * is the index the runtime modal reads from the fetched JSON, so the folded
  * cards keep their place in that list.
@@ -19,7 +30,7 @@ function renderCard(project, index, extraIndex) {
   const typeIcon = getProjectTypeIcon(project.type);
 
   const projectIcon = project.icon
-    ? `<img src="${project.icon}" alt="${project.title} icon" class="project-icon">`
+    ? `<img src="${sanitizeURL(iconSource(project.icon))}" alt="${project.title} icon" class="project-icon">`
     : `<svg class="icon" aria-hidden="true"><use href="#i-${typeIcon}" /></svg>`;
 
   // Capitalize project type for tooltip
@@ -81,7 +92,7 @@ function renderArchiveCard(project) {
   const slug = projectSlug(project);
 
   const projectIcon = project.icon
-    ? `<img src="${project.icon}" alt="" class="project-icon">`
+    ? `<img src="${sanitizeURL(iconSource(project.icon))}" alt="" class="project-icon">`
     : `<svg class="icon" aria-hidden="true"><use href="#i-${typeIcon}" /></svg>`;
 
   const capitalizedType = project.type

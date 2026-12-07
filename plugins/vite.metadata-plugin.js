@@ -366,23 +366,27 @@ export default function metadataPlugin(options = {}) {
 
         html = html.replace(/{{ABOUT_DESCRIPTION}}/g, descriptionHTML);
 
-        // Generate skills HTML
-        const skillsHTML = metadata.skills
-          .map((skill) => `<span class="skill-tag" role="listitem">${skill}</span>`)
-          .join('\n');
-
-        // Replace skills placeholder
-        html = html.replace(/{{SKILLS}}/g, skillsHTML);
-
-        // Generate companies HTML. Each link sits inside its own list item so
-        // the anchor keeps its implicit "link" role (ARIA disallows role="listitem"
-        // on an <a>), while the list/listitem semantics live on <ul>/<li>.
-        const companiesHTML = metadata.companies
-          .map(
-            (company) =>
-              `<li class="company-item"><a href="${company.url}" target="_blank" class="company-tag" rel="noopener noreferrer" aria-label="${company.name} company">${company.name}</a></li>`
-          )
-          .join('\n');
+        // Generate companies HTML as a seamless right-to-left ticker: the same
+        // list is rendered twice inside one track, and the track slides by
+        // exactly one list width, so the loop joins without a seam. The second
+        // copy is hidden from assistive tech and taken out of the tab order so
+        // nobody hears or tabs through the names twice. Each link sits inside
+        // its own list item so the anchor keeps its implicit "link" role
+        // (ARIA disallows role="listitem" on an <a>).
+        const companyItem = (company, duplicate) =>
+          `<li class="company-item"><a href="${company.url}" target="_blank" class="company-tag" rel="noopener noreferrer" aria-label="${company.name} company"${
+            duplicate ? ' tabindex="-1"' : ''
+          }><span class="company-mark" aria-hidden="true">${company.name
+            .trim()
+            .charAt(0)
+            .toUpperCase()}</span><span class="company-name">${company.name}</span></a></li>`;
+        const companyItems = (duplicate) =>
+          metadata.companies.map((company) => companyItem(company, duplicate)).join('\n');
+        const companiesHTML = `<div class="trusted-marquee"><div class="marquee-track"><ul class="companies" role="list" aria-label="Companies worked with">
+${companyItems(false)}
+</ul><ul class="companies" aria-hidden="true">
+${companyItems(true)}
+</ul></div></div>`;
 
         // Replace companies placeholder
         html = html.replace(/{{COMPANIES}}/g, companiesHTML);

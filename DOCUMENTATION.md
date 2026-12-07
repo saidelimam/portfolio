@@ -162,8 +162,7 @@ portfolio/
   - Cards display only the first link from the project's links array
   - All links are available in the detailed modal view
 - **Project Details**: Comprehensive modals with snapshots, tags, metadata, embed support, and all project links
-- **Company Showcase**: Links to companies worked with
-- **Skills Display**: Animated skill tags with hover effects
+- **Company Showcase**: Looping right-to-left banner of the companies worked with (pauses on hover or focus, static wrap under reduced motion)
 - **Social Integration**: Links to Instagram, IMDB, Spotify, LinkedIn, YouTube, GitHub, Airbnb, and Email
 
 ### Gallery Pages
@@ -324,6 +323,7 @@ Edit social media links in `public/api/links.json`:
 > The `icon` value is a sprite key that maps to a `<symbol id="i-{icon}">` in the inline SVG sprite (`layout.html`). Add a matching symbol there when introducing a new platform.
 
 **Supported platforms with brand-colored hover effects:**
+
 - Instagram (gradient)
 - IMDB (yellow/gold)
 - Spotify (green)
@@ -338,6 +338,7 @@ Edit social media links in `public/api/links.json`:
 Photography images are automatically loaded from the `public/img/photography/` directory. Images should follow a specific naming convention to support both gallery and lightbox views:
 
 **Naming Convention:**
+
 - Format: `XXX-ld.ext` or `XXX-hd.ext` (e.g., `001-ld.jpg`, `001-hd.jpg`)
 - `XXX` - Three-digit index number (001, 002, 003, etc.)
 - `ld` - Low definition version (used for gallery grid)
@@ -345,11 +346,13 @@ Photography images are automatically loaded from the `public/img/photography/` d
 - `ext` - File extension (jpg, webp, png)
 
 **Image Usage:**
+
 - **Gallery grid**: Uses `-ld` version if available, falls back to `-hd` if only HD exists
 - **Lightbox modal**: Uses `-hd` version if available, falls back to `-ld` if only LD exists
 - **Single version**: If only one version exists (either `-ld` or `-hd`), it's used for both gallery and lightbox
 
 **Image Size Guidelines (examples, not strict rules):**
+
 - `-ld` images: Typically max dimension of 1024px (optimized for fast gallery loading)
 - `-hd` images: Typically max dimension of 2020px (higher quality for lightbox viewing)
 
@@ -375,6 +378,7 @@ Edit videography gallery in `public/api/videography.json`:
 ```
 
 **Fields:**
+
 - `title` - Video title
 - `videoId` - YouTube video ID
 - `cover` - Cover image filename (must be in `public/img/videography/`)
@@ -383,6 +387,7 @@ Edit videography gallery in `public/api/videography.json`:
 - `project` - Project name
 
 **Filtering:**
+
 - Videos can be filtered by type using the filter buttons
 - Videos can be filtered by project using the project filter buttons
 - URL parameter support: `/videography?project=quazar` (case-insensitive) automatically applies the project filter on page load
@@ -412,6 +417,7 @@ The project uses a **layout-based templating system** where common HTML structur
 #### Layout Template (`layout.html`)
 
 The `layout.html` file contains:
+
 - Common `<head>` elements (meta tags, favicons, stylesheets, SEO tags)
 - Common `<body>` structure (header, footer, scroll-to-top button, scripts)
 - Placeholders for dynamic content: `{{MAIN_CONTENT}}`, `{{NAV_LINKS}}`, `{{ADDITIONAL_SCRIPTS}}`, `{{MAIN_JS_PATH}}`
@@ -419,11 +425,13 @@ The `layout.html` file contains:
 #### Page HTML Files
 
 Individual page HTML files (`index.html`, `pages/*.html`) contain:
+
 - Page-specific content (sections, modals, etc.)
 - Page-specific meta tags (which override layout meta tags with the same key)
 - Page-specific scripts
 
 At build time, the `vite.layout-plugin.js` merges:
+
 1. Head tags: Layout tags first, then page tags (page tags override layout tags with the same key)
 2. Body content: Replaces `{{MAIN_CONTENT}}` with page content, injects scripts, etc.
 
@@ -432,6 +440,7 @@ At build time, the `vite.layout-plugin.js` merges:
 The HTML uses placeholder tags with double brackets `{{TAG}}` that are replaced at build time by Vite plugins:
 
 **Metadata Placeholders:**
+
 - `{{TITLE}}` - Site title
 - `{{META_DESCRIPTION}}` - Meta description
 - `{{META_AUTHOR}}` - Author meta tag
@@ -444,9 +453,9 @@ The HTML uses placeholder tags with double brackets `{{TAG}}` that are replaced 
 - `{{LOGO_IMG_ALT}}` - Logo image alt text
 
 **Content Placeholders:**
+
 - `{{HERO_H1}}`, `{{HERO_TAGLINE}}` - Hero section content
 - `{{ABOUT_DESCRIPTION}}` - About me description
-- `{{SKILLS}}` - Skills list
 - `{{COMPANIES}}` - Companies list
 - `{{PROJECTS}}` - Project cards
 - `{{SOCIAL_LINKS}}` - Social media links
@@ -455,6 +464,7 @@ The HTML uses placeholder tags with double brackets `{{TAG}}` that are replaced 
 - `{{ALBUMS}}` - Discography albums
 
 **Layout Placeholders:**
+
 - `{{MAIN_CONTENT}}` - Main page content (replaced with page's `<main>` inner content)
 - `{{NAV_LINKS}}` - Navigation links (replaced with page's nav links, or empty string if not found)
 - `{{ADDITIONAL_SCRIPTS}}` - Additional page-specific scripts
@@ -462,6 +472,7 @@ The HTML uses placeholder tags with double brackets `{{TAG}}` that are replaced 
 #### Component Templates
 
 Gallery items are generated using HTML templates from `src/components/`:
+
 - `photography-item.html` - Template for photography gallery items
 - `videography-item.html` - Template for videography gallery items
 - `discography-item.html` - Template for discography album items
@@ -490,7 +501,7 @@ The project uses Vite for development and building. Key configuration in `vite.c
 
 ### Gallery Pages
 
-- **Photography (`/photography`)**: 
+- **Photography (`/photography`)**:
   - Full-screen image mosaic with lazy loading
   - **Dual-quality images** - Gallery uses `-ld` versions (typically max 1024px), lightbox uses `-hd` versions (typically max 2020px)
   - Automatic fallback - If only one version exists, it's used for both gallery and lightbox
@@ -499,7 +510,7 @@ The project uses Vite for development and building. Key configuration in `vite.c
   - **Image loading spinner** - Shows until full image is loaded
   - Protected images (no drag, no right-click)
 
-- **Videography (`/videography`)**: 
+- **Videography (`/videography`)**:
   - Videos grouped by type (Films, Demo Reels, Dance, Travel, Fashion, Special FX, 3D Animation)
   - **Dual filter system** - Filter by video type (Films, Demo Reels, Dance, etc.) and/or by project (Quazar, ALifeExp, JackRED)
   - Filter groups with labels ("Type:" and "Project:") and bordered containers
@@ -509,7 +520,7 @@ The project uses Vite for development and building. Key configuration in `vite.c
   - YouTube embeds with loading spinners
   - Responsive 1-2-3 column layout
 
-- **Discography (`/discography`)**: 
+- **Discography (`/discography`)**:
   - **Full-width album cards** - Each card takes full width on all screen sizes
   - Spotify embed support with loading spinners
   - Album date and title display
@@ -519,13 +530,16 @@ The project uses Vite for development and building. Key configuration in `vite.c
 The codebase is organized into several layers:
 
 **HTML Structure:**
+
 - **`layout.html`**: Base template with common structure (head, header, footer, scripts)
 - **`index.html` and `pages/*.html`**: Page-specific content that merges with `layout.html` at build time
 
 **Component Templates:**
+
 - **`src/components/`**: HTML templates for gallery items (photography-item.html, videography-item.html, discography-item.html)
 
 **JavaScript Modules:**
+
 - **`src/js/core.js`**: Core transversal functionality exported as functions (header scroll effects, smooth scrolling, scroll-to-top, performance optimizations, page loading spinner)
 - **`src/js/home.js`**: Home page entry point (LESS styles import, transversal functionality, background animations control, projects module, profile picture security, social links)
 - **`src/js/projects.js`**: Project data loading, project cards initialization, and project modal management
@@ -536,6 +550,7 @@ The codebase is organized into several layers:
 - **`src/js/utils.js`**: Utility functions (debounce, browser detection, low-performance device detection, scroll handler creation, image security, iframe spinner hiding, media pausing)
 
 **Vite Plugins:**
+
 - **`plugins/vite.layout-plugin.js`**: Merges layout.html with pages
 - **`plugins/vite.metadata-plugin.js`**: Injects metadata placeholders
 - **`plugins/vite.gallery-plugin.js`**: Generic gallery plugin using component templates
@@ -582,4 +597,3 @@ If you use this template for your portfolio, please include a credit and link ba
 3. Example: "Built using Said Elimam's Portfolio Template (https://github.com/saidelimam/portfolio)"
 
 View the full license text in the [LICENSE](LICENSE) file or at [Creative Commons](http://creativecommons.org/licenses/by/4.0/)
-

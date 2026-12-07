@@ -22,6 +22,7 @@ import {
   openProjectFromHash,
 } from './projects.js';
 import { BackgroundAnimation } from './background-canvas.js';
+import { initializePortraitZoom } from './portrait-zoom.js';
 
 // Constants
 const ANIMATION_PAUSE_SCROLL_THRESHOLD = 500; // Pause animations when scrolling past this pixel value
@@ -60,6 +61,8 @@ document.addEventListener('DOMContentLoaded', async function () {
   // Initialize home-specific features
   initializeAboutReadMore();
   initializePortraitFallback();
+  // Touch devices: tap the portrait to enlarge it over a blurred page
+  initializePortraitZoom();
 
   // Reveal sections on scroll (IntersectionObserver based)
   initializeScrollReveal();
