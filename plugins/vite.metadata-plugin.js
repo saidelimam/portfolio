@@ -42,9 +42,14 @@ function buildStructuredData(metadata, canonicalUrl, pageName) {
     image: `${website}/img/profile_picture.jpg`,
     description: metadata.person.tagline,
     jobTitle: Array.isArray(metadata.roles) && metadata.roles.length ? metadata.roles : undefined,
-    knowsAbout: Array.isArray(metadata.skills) && metadata.skills.length ? metadata.skills : undefined,
+    knowsAbout:
+      Array.isArray(metadata.skills) && metadata.skills.length ? metadata.skills : undefined,
     address: metadata.person.location
-      ? { '@type': 'PostalAddress', addressLocality: metadata.person.location, addressCountry: 'FR' }
+      ? {
+          '@type': 'PostalAddress',
+          addressLocality: metadata.person.location,
+          addressCountry: 'FR',
+        }
       : undefined,
     sameAs: socialUrls.length ? socialUrls : undefined,
   };
@@ -73,13 +78,14 @@ function buildStructuredData(metadata, canonicalUrl, pageName) {
     });
   } else {
     const labelMap = {
+      work: 'All Work',
       photography: 'Photography',
       videography: 'Videography',
       discography: 'Discography',
       privacy: 'Privacy Policy',
     };
     const label = labelMap[pageName] || pageName.charAt(0).toUpperCase() + pageName.slice(1);
-    const isCollection = ['photography', 'videography', 'discography'].includes(pageName);
+    const isCollection = ['work', 'photography', 'videography', 'discography'].includes(pageName);
     const pageObj = {
       '@type': isCollection ? 'CollectionPage' : 'WebPage',
       '@id': `${canonicalUrl}#webpage`,
@@ -142,7 +148,10 @@ function buildStructuredData(metadata, canonicalUrl, pageName) {
   }
 
   // Escape "<" so the JSON can never break out of the surrounding <script> tag.
-  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(
+    /</g,
+    '\\u003c'
+  );
   return `<script type="application/ld+json">${json}</script>`;
 }
 
@@ -241,16 +250,22 @@ export default function metadataPlugin(options = {}) {
         const tagline = metadata.person.tagline;
         const baseDescription = `${name}, ${tagline}. Check out his work and contact him for booking requests!`;
         const latestVideo = readLatestVideo();
-        const videoMention = latestVideo ? ` Latest release: "${latestVideo.title}" (${latestVideo.date}).` : '';
+        const videoMention = latestVideo
+          ? ` Latest release: "${latestVideo.title}" (${latestVideo.date}).`
+          : '';
         const latestAlbum = readLatestAlbum();
-        const albumMention = latestAlbum ? ` Latest release: "${latestAlbum.title}" (${latestAlbum.date}).` : '';
+        const albumMention = latestAlbum
+          ? ` Latest release: "${latestAlbum.title}" (${latestAlbum.date}).`
+          : '';
         const pageDescriptions = {
+          work: `The complete project archive of ${name}: films, music releases, software and community work, newest first.`,
           photography: `Photography by ${name} — a curated gallery of stills capturing light, emotion and story, from Paris and beyond.`,
           videography: `Films, demo reels and music videos directed and shot by ${name}, a Paris-based filmmaker and cinematographer.${videoMention}`,
           discography: `Original music compositions and productions by ${name}. Stream the full discography.${albumMention}`,
           privacy: `Privacy policy for ${name}'s portfolio — what data is collected, how it is used, and how it is protected.`,
         };
         const pageTitles = {
+          work: `All Work — ${name}`,
           photography: `Photography — ${name}`,
           videography: `Videography — ${name}`,
           discography: `Discography — ${name}`,
@@ -259,7 +274,8 @@ export default function metadataPlugin(options = {}) {
         const metaDescription = pageDescriptions[pageName] || baseDescription;
         const socialTitle = pageTitles[pageName] || `${name} - Portfolio`;
         const socialDescription =
-          pageDescriptions[pageName] || `${tagline}. Check out my work and contact me for booking requests!`;
+          pageDescriptions[pageName] ||
+          `${tagline}. Check out my work and contact me for booking requests!`;
 
         // Replace all tags
         html = html.replace(/{{TITLE}}/g, name);
@@ -281,7 +297,10 @@ export default function metadataPlugin(options = {}) {
         html = html.replace(/{{TWITTER_URL}}/g, canonicalUrl);
         html = html.replace(/{{TWITTER_TITLE}}/g, socialTitle);
         html = html.replace(/{{TWITTER_DESCRIPTION}}/g, socialDescription);
-        html = html.replace(/{{TWITTER_IMAGE}}/g, `${metadata.person.website}/img/profile_picture.jpg`);
+        html = html.replace(
+          /{{TWITTER_IMAGE}}/g,
+          `${metadata.person.website}/img/profile_picture.jpg`
+        );
         html = html.replace(/{{TWITTER_IMAGE_ALT}}/g, `${name} - Profile Picture`);
 
         // Replace logo image alt placeholder
@@ -322,7 +341,7 @@ export default function metadataPlugin(options = {}) {
         const fullDescription = metadata.about.description || '';
         const truncatedLength = 350;
         let descriptionHTML = fullDescription;
-        
+
         if (fullDescription.length > truncatedLength) {
           // Find a good break point (end of sentence or space near 1000 characters)
           let breakPoint = truncatedLength;
@@ -338,21 +357,18 @@ export default function metadataPlugin(options = {}) {
               breakPoint = truncatedLength - 50 + spaceIndex + 1;
             }
           }
-          
+
           const truncatedText = fullDescription.substring(0, breakPoint).trim();
           const remainingText = fullDescription.substring(breakPoint).trim();
-          
+
           descriptionHTML = `<span class="about-description-text"><span class="about-description-truncated">${truncatedText}...</span><span class="about-description-full" style="display: none;">${fullDescription}</span></span> <a href="#" class="about-read-more" aria-label="Read more about me">Read more</a>`;
         }
-        
+
         html = html.replace(/{{ABOUT_DESCRIPTION}}/g, descriptionHTML);
 
         // Generate skills HTML
         const skillsHTML = metadata.skills
-          .map(
-            (skill) =>
-              `<span class="skill-tag" role="listitem">${skill}</span>`
-          )
+          .map((skill) => `<span class="skill-tag" role="listitem">${skill}</span>`)
           .join('\n');
 
         // Replace skills placeholder
@@ -373,7 +389,10 @@ export default function metadataPlugin(options = {}) {
 
         // Inject JSON-LD structured data (only when the layout exposes the slot)
         if (html.includes('{{STRUCTURED_DATA}}')) {
-          html = html.replace(/{{STRUCTURED_DATA}}/g, buildStructuredData(metadata, canonicalUrl, pageName));
+          html = html.replace(
+            /{{STRUCTURED_DATA}}/g,
+            buildStructuredData(metadata, canonicalUrl, pageName)
+          );
         }
 
         return html;

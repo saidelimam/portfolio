@@ -19,6 +19,7 @@ import {
   loadProjectsData,
   initializeProjectCards,
   initializeProjectsExpansion,
+  openProjectFromHash,
 } from './projects.js';
 import { BackgroundAnimation } from './background-canvas.js';
 
@@ -50,6 +51,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     initializeProjectCards();
     // Wire the toggle that unfolds the projects beyond the featured six
     initializeProjectsExpansion();
+    // Restore a shared permalink (#project/<slug>) straight into its modal
+    openProjectFromHash();
   } catch (error) {
     console.error('Error initializing projects:', error);
   }

@@ -13,6 +13,7 @@
       <nav class="container" role="navigation" aria-label="Main navigation">
         <ul class="nav-links" role="list">
           <li role="listitem"><a href="/" aria-label="Go to Home">Home</a></li>
+          <li role="listitem"><a href="/work" aria-label="Browse all projects">Work</a></li>
           <li role="listitem"><a href="/photography" aria-label="Go to Photography gallery">Photography</a></li>
           <li role="listitem"><a href="/videography" aria-label="Go to Videography gallery">Videography</a></li>
           <li role="listitem"><a href="/discography" aria-label="Go to Discography gallery">Discography</a></li>
@@ -48,67 +49,85 @@
                 </span>
                 <svg class="icon filter-toggle-icon" aria-hidden="true"><use href="#i-chevron-down" /></svg>
               </button>
-              
+
               <div id="filter-content" class="filter-content" aria-hidden="true">
-              <div class="filter-category">
-                <div class="filter-category-label">
-                  <svg class="icon" aria-hidden="true"><use href="#i-tags" /></svg>
-                  <span>Type</span>
+                <div class="filter-category">
+                  <div class="filter-category-label">
+                    <svg class="icon" aria-hidden="true"><use href="#i-tags" /></svg>
+                    <span>Type</span>
+                  </div>
+                  <div class="video-filters" role="group" aria-label="Filter videos by type">
+                    <button type="button" class="video-filter-btn" data-type="film" aria-pressed="false">
+                      <svg class="icon" aria-hidden="true"><use href="#i-film" /></svg>
+                      <span>Films</span>
+                    </button>
+                    <button type="button" class="video-filter-btn" data-type="demoreel" aria-pressed="false">
+                      <svg class="icon" aria-hidden="true"><use href="#i-play-circle" /></svg>
+                      <span>Demo Reels</span>
+                    </button>
+                    <button type="button" class="video-filter-btn" data-type="dance" aria-pressed="false">
+                      <svg class="icon" aria-hidden="true"><use href="#i-music" /></svg>
+                      <span>Dance</span>
+                    </button>
+                    <button type="button" class="video-filter-btn" data-type="travel" aria-pressed="false">
+                      <svg class="icon" aria-hidden="true"><use href="#i-map" /></svg>
+                      <span>Travel</span>
+                    </button>
+                    <button type="button" class="video-filter-btn" data-type="fashion" aria-pressed="false">
+                      <svg class="icon" aria-hidden="true"><use href="#i-shirt" /></svg>
+                      <span>Fashion</span>
+                    </button>
+                    <button type="button" class="video-filter-btn" data-type="specialfx" aria-pressed="false">
+                      <svg class="icon" aria-hidden="true"><use href="#i-sparkles" /></svg>
+                      <span>Special FX</span>
+                    </button>
+                    <button type="button" class="video-filter-btn" data-type="3d" aria-pressed="false">
+                      <svg class="icon" aria-hidden="true"><use href="#i-cube" /></svg>
+                      <span>3D Animation</span>
+                    </button>
+                  </div>
                 </div>
-                <div class="video-filters" role="group" aria-label="Filter videos by type">
-                  <button type="button" class="video-filter-btn" data-type="film" aria-pressed="false">
-                    <svg class="icon" aria-hidden="true"><use href="#i-film" /></svg>
-                    <span>Films</span>
-                  </button>
-                  <button type="button" class="video-filter-btn" data-type="demoreel" aria-pressed="false">
-                    <svg class="icon" aria-hidden="true"><use href="#i-play-circle" /></svg>
-                    <span>Demo Reels</span>
-                  </button>
-                  <button type="button" class="video-filter-btn" data-type="dance" aria-pressed="false">
-                    <svg class="icon" aria-hidden="true"><use href="#i-music" /></svg>
-                    <span>Dance</span>
-                  </button>
-                  <button type="button" class="video-filter-btn" data-type="travel" aria-pressed="false">
-                    <svg class="icon" aria-hidden="true"><use href="#i-map" /></svg>
-                    <span>Travel</span>
-                  </button>
-                  <button type="button" class="video-filter-btn" data-type="fashion" aria-pressed="false">
-                    <svg class="icon" aria-hidden="true"><use href="#i-shirt" /></svg>
-                    <span>Fashion</span>
-                  </button>
-                  <button type="button" class="video-filter-btn" data-type="specialfx" aria-pressed="false">
-                    <svg class="icon" aria-hidden="true"><use href="#i-sparkles" /></svg>
-                    <span>Special FX</span>
-                  </button>
-                  <button type="button" class="video-filter-btn" data-type="3d" aria-pressed="false">
-                    <svg class="icon" aria-hidden="true"><use href="#i-cube" /></svg>
-                    <span>3D Animation</span>
-                  </button>
-                </div>
-              </div>
 
-              <div class="filter-category">
-                <div class="filter-category-label">
-                  <svg class="icon" aria-hidden="true"><use href="#i-folder" /></svg>
-                  <span>Project</span>
+                <div class="filter-category">
+                  <div class="filter-category-label">
+                    <svg class="icon" aria-hidden="true"><use href="#i-folder" /></svg>
+                    <span>Project</span>
+                  </div>
+                  <div class="video-filters" role="group" aria-label="Filter videos by project">
+                    <button
+                      type="button"
+                      class="video-filter-btn"
+                      data-filter="project"
+                      data-value="Quazar"
+                      aria-pressed="false"
+                    >
+                      <span>Quazar</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="video-filter-btn"
+                      data-filter="project"
+                      data-value="ALifeExp"
+                      aria-pressed="false"
+                    >
+                      <span>ALifeExp</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="video-filter-btn"
+                      data-filter="project"
+                      data-value="JackRED"
+                      aria-pressed="false"
+                    >
+                      <span>JackRED</span>
+                    </button>
+                  </div>
                 </div>
-                <div class="video-filters" role="group" aria-label="Filter videos by project">
-                  <button type="button" class="video-filter-btn" data-filter="project" data-value="Quazar" aria-pressed="false">
-                    <span>Quazar</span>
-                  </button>
-                  <button type="button" class="video-filter-btn" data-filter="project" data-value="ALifeExp" aria-pressed="false">
-                    <span>ALifeExp</span>
-                  </button>
-                  <button type="button" class="video-filter-btn" data-filter="project" data-value="JackRED" aria-pressed="false">
-                    <span>JackRED</span>
-                  </button>
-                </div>
-              </div>
 
-              <button type="button" class="clear-filters-btn" aria-label="Clear all filters">
-                <svg class="icon" aria-hidden="true"><use href="#i-xmark" /></svg>
-                <span>Clear Filters</span>
-              </button>
+                <button type="button" class="clear-filters-btn" aria-label="Clear all filters">
+                  <svg class="icon" aria-hidden="true"><use href="#i-xmark" /></svg>
+                  <span>Clear Filters</span>
+                </button>
               </div>
             </div>
           </div>

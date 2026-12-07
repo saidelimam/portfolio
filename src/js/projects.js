@@ -27,6 +27,21 @@ import {
 let projectsData = [];
 
 /**
+ * Stable slug for a project permalink. The JSON stores it; the derived fallback
+ * keeps older data files working.
+ */
+function projectSlug(project) {
+  if (!project) return '';
+  if (project.slug) return project.slug;
+  return String(project.title || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
  * Load project data from JSON file
  */
 async function loadProjectsData() {
@@ -160,7 +175,7 @@ function initializeProjectsExpansion() {
 /**
  * Open project modal with detailed information
  */
-function openProjectModal(projectIndex) {
+function openProjectModal(projectIndex, { updateHistory = true } = {}) {
   const modal = document.getElementById('project-modal');
   const modalContent = document.getElementById('modal-content');
 
@@ -245,8 +260,16 @@ function openProjectModal(projectIndex) {
   modal.classList.add('active');
   setModalOpen();
 
-  // Add browser history entry for modal
-  history.pushState({ modalOpen: true, projectIndex: projectIndex }, '', '#' + projectIndex);
+  // Add a browser history entry with the project's stable permalink, so the
+  // open project can be copied, bookmarked and restored on a later visit.
+  if (updateHistory) {
+    const slug = projectSlug(project);
+    history.pushState(
+      { modalOpen: true, projectIndex: projectIndex, slug },
+      '',
+      slug ? `#project/${slug}` : `#${projectIndex}`
+    );
+  }
 
   // Scroll modal content to top
   modalContent.scrollTop = 0;
@@ -353,11 +376,28 @@ if (document.readyState === 'loading') {
   initializeProjectModalNavigation();
 }
 
+/**
+ * Open a project from its permalink (`#project/<slug>`). Returns true when the
+ * hash matched a project, so callers can tell a deep link from a plain visit.
+ */
+function openProjectFromHash() {
+  const match = window.location.hash.match(/^#project\/(.+)$/);
+  if (!match) return false;
+
+  const slug = decodeURIComponent(match[1]);
+  const index = projectsData.findIndex((project) => projectSlug(project) === slug);
+  if (index === -1) return false;
+
+  openProjectModal(index, { updateHistory: false });
+  return true;
+}
+
 // Export functions as ESM module exports
 export {
   loadProjectsData,
   initializeProjectCards,
   initializeProjectsExpansion,
   openProjectModal,
+  openProjectFromHash,
   closeProjectModal,
 };

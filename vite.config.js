@@ -41,6 +41,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: 'index.html',
+        work: 'pages/work.html',
         privacy: 'pages/privacy.html',
         photography: 'pages/photography.html',
         videography: 'pages/videography.html',

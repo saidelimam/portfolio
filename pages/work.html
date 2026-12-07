@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>All work - {{TITLE}}</title>
+    <meta name="keywords" content="projects, portfolio, Said Elimam, film, music, software, community, archive" />
+  </head>
+  <body>
+    <header role="banner">
+      <nav class="container" role="navigation" aria-label="Main navigation">
+        <ul class="nav-links" role="list">
+          <li role="listitem">
+            <a href="/work" aria-current="page" aria-label="Browse all projects">Work</a>
+          </li>
+          <li role="listitem">
+            <a href="/photography" aria-label="Go to Photography gallery">Photography</a>
+          </li>
+          <li role="listitem">
+            <a href="/videography" aria-label="Go to Videography gallery">Videography</a>
+          </li>
+          <li role="listitem">
+            <a href="/discography" aria-label="Go to Discography gallery">Discography</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main role="main">
+      <section id="work" class="section work-archive" aria-labelledby="work-heading">
+        <div class="container">
+          <div class="section-head" data-reveal>
+            <span class="section-kicker">04 — Archive</span>
+            <h2 id="work-heading" class="section-title">All <em>work</em></h2>
+          </div>
+          {{ALL_PROJECTS}}
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="../src/js/work.js"></script>
+  </body>
+</html>

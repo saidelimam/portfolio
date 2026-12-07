@@ -1008,6 +1008,7 @@ main {
     font: inherit;
     color: inherit;
     letter-spacing: inherit;
+    text-decoration: none;
     text-align: left;
     cursor: pointer;
 
@@ -1181,6 +1182,63 @@ main {
 
   &[aria-expanded='true'] .projects-expand-icon {
     transform: rotate(180deg);
+  }
+}
+
+// Link to the /work archive, sitting beside the fold toggle (and still shown
+// when there is nothing folded).
+.projects-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: 1.75rem;
+  padding: 0.35rem 0;
+  font-family: @font-ui;
+  font-size: 0.8rem;
+  font-weight: @font-weight-medium;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: @teal-light;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  .transition(all, 0.25s);
+
+  &::after {
+    content: '\2192';
+    font-size: 0.95rem;
+    line-height: 1;
+    transition: transform 0.3s @ease-out;
+  }
+
+  &:hover {
+    color: @teal;
+    border-bottom-color: fade(@teal, 55%);
+    &::after {
+      transform: translateX(3px);
+    }
+  }
+
+  &:focus-visible {
+    .focus-ring();
+    border-radius: 2px;
+  }
+
+  @media (max-width: @breakpoint-sm) {
+    display: flex;
+    justify-content: center;
+    margin: 1.1rem 0 0;
+  }
+}
+
+// =============================================================
+//  WORK ARCHIVE (/work)
+// =============================================================
+.work-archive {
+  padding-top: 8rem;
+  padding-bottom: 5rem;
+
+  @media (max-width: @breakpoint-md) {
+    padding-top: 6.5rem;
   }
 }
 
