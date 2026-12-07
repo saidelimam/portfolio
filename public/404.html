@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0c12" />
+    <title>Page not found - Said Elimam</title>
+
+    <link rel="icon" type="image/webp" href="/favicon.webp" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="stylesheet" href="/fonts/roboto.css" />
+    <link rel="stylesheet" href="/fonts/display.css" />
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        color-scheme: dark;
+        --bg-deep: #050608;
+        --bg: #0a0c12;
+        --surface: #1a1e2b;
+        --text: #ece8df;
+        --text-light: #9aa0ad;
+        --text-dim: #787f8e;
+        --teal: #46d3c0;
+        --amber: #f0a35e;
+        --border: rgba(255, 255, 255, 0.08);
+      }
+
+      body {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2.5rem;
+        padding: 2.5rem 1.5rem;
+        background:
+          radial-gradient(90% 70% at 50% 0%, rgba(70, 211, 192, 0.12), transparent 60%),
+          radial-gradient(70% 70% at 90% 100%, rgba(240, 163, 94, 0.1), transparent 65%), var(--bg);
+        color: var(--text);
+        font-family:
+          'Roboto',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        text-align: center;
+      }
+
+      .logo {
+        width: 132px;
+        height: auto;
+        display: block;
+      }
+
+      .logo img {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      main {
+        max-width: 620px;
+      }
+
+      .kicker {
+        display: inline-block;
+        margin-bottom: 1.1rem;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--teal);
+      }
+
+      .code {
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: clamp(4.5rem, 16vw, 9rem);
+        font-weight: 500;
+        line-height: 0.9;
+        letter-spacing: -0.04em;
+        background: linear-gradient(120deg, var(--teal) 0%, #8fd6b8 45%, var(--amber) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      h1 {
+        margin: 1rem 0 0.9rem;
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: clamp(1.6rem, 4vw, 2.2rem);
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+
+      p {
+        color: var(--text-light);
+        font-size: 1rem;
+        line-height: 1.7;
+      }
+
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-top: 2rem;
+      }
+
+      .links a {
+        padding: 0.7rem 1.35rem;
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+        color: var(--text);
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.85rem;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        text-decoration: none;
+        background: rgba(255, 255, 255, 0.03);
+        transition:
+          border-color 0.25s ease,
+          background-color 0.25s ease,
+          transform 0.25s ease;
+      }
+
+      .links a:hover {
+        border-color: rgba(70, 211, 192, 0.6);
+        background: rgba(70, 211, 192, 0.12);
+        transform: translateY(-2px);
+      }
+
+      .links a:focus-visible {
+        outline: 2px solid var(--teal);
+        outline-offset: 3px;
+      }
+
+      .links a[aria-current='true'] {
+        border-color: rgba(240, 163, 94, 0.55);
+        background: rgba(240, 163, 94, 0.14);
+      }
+
+      footer {
+        color: var(--text-dim);
+        font-size: 0.8rem;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .links a {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="logo" href="/" aria-label="Said Elimam - home">
+      <img src="/img/logo-white.webp" alt="Said Elimam" width="132" height="36" />
+    </a>
+
+    <main>
+      <span class="kicker">Off the map</span>
+      <p class="code" aria-hidden="true">404</p>
+      <h1>This page isn’t part of the reel</h1>
+      <p>The link is broken, moved, or never existed. Everything worth seeing is one tap away.</p>
+
+      <nav class="links" aria-label="Where to go next">
+        <a href="/" aria-current="true">Home</a>
+        <a href="/#projects">Projects</a>
+        <a href="/photography">Photography</a>
+        <a href="/videography">Videography</a>
+        <a href="/discography">Discography</a>
+      </nav>
+    </main>
+
+    <footer>&copy; 2026 Said Elimam</footer>
+  </body>
+</html>
