@@ -2,6 +2,21 @@ import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 
 /**
+ * Escape text for a double-quoted HTML attribute. Per-page descriptions quote
+ * release titles, and an unescaped `"` truncates the attribute and leaks the
+ * rest of the sentence into the tag as bogus attributes.
+ * @param {string} value
+ * @returns {string}
+ */
+function escapeAttribute(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/**
  * Read social/profile URLs from links.json to populate schema.org `sameAs`.
  * Only absolute http(s) links are included (e.g. mailto: links are skipped).
  * @returns {string[]} Array of profile URLs
@@ -271,11 +286,12 @@ export default function metadataPlugin(options = {}) {
           discography: `Discography — ${name}`,
           privacy: `Privacy Policy — ${name}`,
         };
-        const metaDescription = pageDescriptions[pageName] || baseDescription;
-        const socialTitle = pageTitles[pageName] || `${name} - Portfolio`;
-        const socialDescription =
+        const metaDescription = escapeAttribute(pageDescriptions[pageName] || baseDescription);
+        const socialTitle = escapeAttribute(pageTitles[pageName] || `${name} - Portfolio`);
+        const socialDescription = escapeAttribute(
           pageDescriptions[pageName] ||
-          `${tagline}. Check out my work and contact me for booking requests!`;
+            `${tagline}. Check out my work and contact me for booking requests!`
+        );
 
         // Replace all tags
         html = html.replace(/{{TITLE}}/g, name);

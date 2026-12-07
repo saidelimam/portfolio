@@ -1,4 +1,9 @@
-<div class="photo-item" role="listitem" tabindex="0" aria-label="View image {{INDEX}}: {{ALT}}" data-hd-src="{{HD_IMAGE_SRC}}" data-reveal="scale">
-  <img src="{{IMAGE_SRC}}" alt="{{ALT}}" loading="lazy" />
-</div>
-
+<button
+  type="button"
+  class="photo-item"
+  aria-label="View photo {{INDEX}}"
+  data-hd-src="{{HD_IMAGE_SRC}}"
+  data-reveal="scale"
+>
+  <img src="{{IMAGE_SRC}}" alt="{{ALT}}" {{SIZE_ATTRS}} loading="lazy" />
+</button>

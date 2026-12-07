@@ -5,7 +5,13 @@
 
 // Import LESS styles for processing by Vite
 import '../styles/main.less';
-import { initializePerformanceOptimizations, initializeSmoothScrolling, initializeHeaderScrollEffect, initializeScrollToTop, initializePageLoadingSpinner } from './core.js';
+import {
+  initializePerformanceOptimizations,
+  initializeSmoothScrolling,
+  initializeHeaderScrollEffect,
+  initializeScrollToTop,
+  initializePageLoadingSpinner,
+} from './core.js';
 import { initializeScrollReveal } from './reveal.js';
 import { preventImageDragAndRightClick } from './utils.js';
 import { setModalOpen, removeModalOpen, activateFocusTrap, deactivateFocusTrap } from './modals.js';
@@ -14,7 +20,7 @@ import { setModalOpen, removeModalOpen, activateFocusTrap, deactivateFocusTrap }
 document.addEventListener('DOMContentLoaded', () => {
   // Mark body as loaded to show content after CSS is ready
   document.body.classList.add('loaded');
-  
+
   // Performance and browser detection
   initializePerformanceOptimizations();
 
@@ -22,13 +28,14 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeHeaderScrollEffect();
   initializeScrollToTop();
   initializePageLoadingSpinner();
-  
-  // Initialize lightbox
+
+  // Vary the gallery order per visit, then wire the lightbox to that order
+  shufflePhotoMosaic();
   initializeGalleryLightbox();
 
   // Reveal page header on scroll
   initializeScrollReveal();
-  
+
   // Preload HD images after page is fully loaded
   if (document.readyState === 'complete') {
     preloadHDImages();
@@ -49,6 +56,26 @@ let touchEndY = null;
 const preloadedImages = new Set(); // Track preloaded image URLs
 
 /**
+ * Shuffle the mosaic tiles so each visit shows a different arrangement. The
+ * build emits a stable order (cacheable, no diff churn); this restores the
+ * per-visit variety the gallery is meant to have.
+ */
+function shufflePhotoMosaic() {
+  const mosaic = document.querySelector('.photo-mosaic');
+  if (!mosaic) return;
+
+  const tiles = Array.from(mosaic.children);
+  for (let i = tiles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+  }
+
+  const fragment = document.createDocumentFragment();
+  tiles.forEach((tile) => fragment.appendChild(tile));
+  mosaic.appendChild(fragment);
+}
+
+/**
  * Initialize the gallery lightbox functionality
  */
 function initializeGalleryLightbox() {
@@ -66,37 +93,25 @@ function initializeGalleryLightbox() {
     return;
   }
 
-  // Store all photos in array for navigation
-  // Use HD version for lightbox if available, otherwise use gallery image
+  // Store all photos in array for navigation, keeping each tile tied to its own
+  // entry so a tile that is missing an image cannot shift the lightbox index.
   allPhotos = Array.from(photoItems)
     .map((item) => {
       const img = item.querySelector('img');
       const hdSrc = item.getAttribute('data-hd-src');
       return {
+        item,
         src: hdSrc || img?.getAttribute('src'), // Use HD version for lightbox, fallback to gallery image
-        alt: img?.getAttribute('alt'),
+        alt: img?.getAttribute('alt') || '',
       };
     })
     .filter((photo) => photo.src);
 
-  // Add click + keyboard handlers to all photo items (they are focusable tiles)
-  photoItems.forEach((item, index) => {
-    const img = item.querySelector('img');
-    if (img) {
-      item.style.cursor = 'pointer';
-
-      item.addEventListener('click', () => {
-        openPhotoModal(index);
-      });
-
-      // Keyboard users activate the tile with Enter or Space
-      item.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-          e.preventDefault();
-          openPhotoModal(index);
-        }
-      });
-    }
+  // The tiles are buttons, so clicks (and Enter/Space) arrive natively.
+  allPhotos.forEach((photo, index) => {
+    photo.item.addEventListener('click', () => {
+      openPhotoModal(index);
+    });
   });
 
   // Wire the lightbox controls (close + previous/next)
@@ -107,13 +122,10 @@ function initializeGalleryLightbox() {
   if (prevButton) prevButton.addEventListener('click', navigateToPrevious);
   if (nextButton) nextButton.addEventListener('click', navigateToNext);
 
-  // Close modal when clicking backdrop or image
+  // Close only on the backdrop: the enlarged photo is a viewing surface, not a
+  // dismiss control, and clicking it is an easy mis-click.
   modal.addEventListener('click', (e) => {
-    if (
-      e.target === modal ||
-      e.target.classList.contains('image-modal-backdrop') ||
-      e.target.classList.contains('image-modal-img')
-    ) {
+    if (e.target === modal || e.target.classList.contains('image-modal-backdrop')) {
       closeImageModal();
     }
   });
@@ -155,24 +167,28 @@ function openPhotoModal(index) {
 
   // Set image source and alt
   modalImg.setAttribute('src', photo.src);
-  modalImg.setAttribute('alt', photo.alt);
-  
+  modalImg.setAttribute('alt', photo.alt || '');
+
   // Hide spinner when image is loaded
   if (modalImg.complete) {
     // Image already loaded (from cache)
     modalContent.classList.add('image-loaded');
   } else {
     // Wait for image to load
-    modalImg.addEventListener('load', () => {
-      modalContent.classList.add('image-loaded');
-    }, { once: true });
+    modalImg.addEventListener(
+      'load',
+      () => {
+        modalContent.classList.add('image-loaded');
+      },
+      { once: true }
+    );
 
     // Fallback: hide spinner after timeout
     setTimeout(() => {
       modalContent.classList.add('image-loaded');
     }, 5000);
   }
-  
+
   // Apply touch-aware image protection (selectstart only prevented for mouse events, not touch)
   preventImageDragAndRightClick(modalImg, () => !touchStartX && !touchEndX);
 
@@ -191,6 +207,10 @@ function openPhotoModal(index) {
 function preloadHDImages() {
   const photoItems = document.querySelectorAll('.photo-item');
   if (photoItems.length === 0) return;
+
+  // Never spend a visitor's metered data on full-size previews.
+  const connection = navigator.connection;
+  if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '')) return;
 
   // Collect all HD image sources
   const hdImages = Array.from(photoItems)
@@ -212,23 +232,23 @@ function preloadHDImages() {
 
   function preloadBatch() {
     const batch = hdImages.slice(currentIndex, currentIndex + BATCH_SIZE);
-    
+
     batch.forEach((src) => {
       // Skip if already preloaded
       if (preloadedImages.has(src)) return;
 
       // Create Image object to preload and cache the image
       const img = new Image();
-      
+
       img.onload = () => {
         // Mark as preloaded once loaded
         preloadedImages.add(src);
       };
-      
+
       img.onerror = () => {
         // Silently handle errors
       };
-      
+
       // Set src to trigger loading (browser will cache it)
       img.src = src;
     });
@@ -252,7 +272,7 @@ function navigateToPrevious() {
   const modal = document.getElementById('image-modal');
   const modalImg = modal?.querySelector('.image-modal-img');
 
-  if (!modalImg) return;
+  if (!modalImg || allPhotos.length === 0) return;
 
   // Prevent multiple navigations during animation
   if (
@@ -268,7 +288,7 @@ function navigateToPrevious() {
   // Wait for animation to complete, then change image
   setTimeout(() => {
     const modalContent = modal?.querySelector('.image-modal-content');
-    
+
     // Show spinner
     if (modalContent) {
       modalContent.classList.remove('image-loaded');
@@ -280,7 +300,7 @@ function navigateToPrevious() {
 
     // Change image src without removing the modal
     modalImg.setAttribute('src', photo.src);
-    modalImg.setAttribute('alt', photo.alt);
+    modalImg.setAttribute('alt', photo.alt || '');
 
     // Reset position for slide in
     modalImg.style.transform = 'translateX(0)';
@@ -321,7 +341,7 @@ function navigateToNext() {
   const modal = document.getElementById('image-modal');
   const modalImg = modal?.querySelector('.image-modal-img');
 
-  if (!modalImg) return;
+  if (!modalImg || allPhotos.length === 0) return;
 
   // Prevent multiple navigations during animation
   if (
@@ -337,7 +357,7 @@ function navigateToNext() {
   // Wait for animation to complete, then change image
   setTimeout(() => {
     const modalContent = modal?.querySelector('.image-modal-content');
-    
+
     // Show spinner
     if (modalContent) {
       modalContent.classList.remove('image-loaded');
@@ -349,7 +369,7 @@ function navigateToNext() {
 
     // Change image src without removing the modal
     modalImg.setAttribute('src', photo.src);
-    modalImg.setAttribute('alt', photo.alt);
+    modalImg.setAttribute('alt', photo.alt || '');
 
     // Reset position for slide in
     modalImg.style.transform = 'translateX(0)';
@@ -391,7 +411,7 @@ function closeImageModal() {
   if (!modal) return;
 
   const modalContent = modal.querySelector('.image-modal-content');
-  
+
   // Hide spinner when closing modal
   if (modalContent) {
     modalContent.classList.add('image-loaded');
@@ -432,37 +452,35 @@ function handleTouchMove(e) {
 /**
  * Handle touch end event and detect swipe gesture
  */
-function handleTouchEnd(e) {
-  if (touchStartX === null || touchStartY === null || touchEndX === null || touchEndY === null) {
-    return;
-  }
-
+function handleTouchEnd() {
   const modal = document.getElementById('image-modal');
-  if (!modal?.classList.contains('active')) return;
+  const isActive = modal?.classList.contains('active');
+  const hasGesture =
+    touchStartX !== null && touchStartY !== null && touchEndX !== null && touchEndY !== null;
 
-  // Calculate swipe distance
-  const deltaX = touchEndX - touchStartX;
-  const deltaY = touchEndY - touchStartY;
+  if (isActive && hasGesture) {
+    const deltaX = touchEndX - touchStartX;
+    const deltaY = touchEndY - touchStartY;
 
-  // Minimum swipe distance (in pixels) to trigger navigation
-  const minSwipeDistance = 50;
+    // Minimum swipe distance (in pixels) to trigger navigation
+    const minSwipeDistance = 50;
 
-  // Check if it's a horizontal swipe (more horizontal than vertical)
-  if (Math.abs(deltaX) > Math.abs(deltaY)) {
-    // Swipe left (negative deltaX) = next photo
-    if (deltaX < -minSwipeDistance) {
-      navigateToNext();
-    }
-    // Swipe right (positive deltaX) = previous photo
-    else if (deltaX > minSwipeDistance) {
-      navigateToPrevious();
+    // Check if it's a horizontal swipe (more horizontal than vertical)
+    if (Math.abs(deltaX) > Math.abs(deltaY)) {
+      // Swipe left (negative deltaX) = next photo
+      if (deltaX < -minSwipeDistance) {
+        navigateToNext();
+      }
+      // Swipe right (positive deltaX) = previous photo
+      else if (deltaX > minSwipeDistance) {
+        navigateToPrevious();
+      }
     }
   }
 
-  // Reset touch coordinates
+  // Always reset, so a tap that never moved cannot leave stale coordinates
   touchStartX = null;
   touchStartY = null;
   touchEndX = null;
   touchEndY = null;
 }
-

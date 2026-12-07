@@ -5,7 +5,13 @@
 
 // Import LESS styles for processing by Vite
 import '../styles/main.less';
-import { initializePerformanceOptimizations, initializeSmoothScrolling, initializeHeaderScrollEffect, initializeScrollToTop, initializePageLoadingSpinner } from './core.js';
+import {
+  initializePerformanceOptimizations,
+  initializeSmoothScrolling,
+  initializeHeaderScrollEffect,
+  initializeScrollToTop,
+  initializePageLoadingSpinner,
+} from './core.js';
 import { initializeScrollReveal } from './reveal.js';
 import { hideIframeSpinner } from './utils.js';
 
@@ -15,7 +21,7 @@ let currentPlayingVideo = null;
 document.addEventListener('DOMContentLoaded', () => {
   // Mark body as loaded to show content after CSS is ready
   document.body.classList.add('loaded');
-  
+
   // Performance and browser detection
   initializePerformanceOptimizations();
 
@@ -23,13 +29,13 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeHeaderScrollEffect();
   initializeScrollToTop();
   initializePageLoadingSpinner();
-  
+
   // Initialize video gallery
   initializeVideoGallery();
-  
+
   // Initialize video filters
   initializeVideoFilters();
-  
+
   // Initialize filter section toggle
   initializeFilterSectionToggle();
 
@@ -50,13 +56,11 @@ function initializeVideoGallery() {
 
     if (!cover || !playButton) return;
 
-    // Add click handler to cover and play button
-    const handleClick = () => {
+    // The cover is the click target; the play glyph is `pointer-events: none`
+    // decoration painted above it, so it needs no handler of its own.
+    cover.addEventListener('click', () => {
       loadVideo(item);
-    };
-
-    cover.addEventListener('click', handleClick);
-    playButton.addEventListener('click', handleClick);
+    });
 
     // The cover is the accessible button: activate it with Enter or Space
     cover.addEventListener('keydown', (e) => {
@@ -80,6 +84,9 @@ function resetVideoToCover(videoItem) {
     // Pause the video by removing the iframe
     iframe.remove();
   }
+
+  // Drop the spinner left behind by the previous play
+  videoItem.querySelectorAll('.iframe-loading').forEach((spinner) => spinner.remove());
 
   // Show cover and play button
   if (cover) cover.style.display = '';
@@ -123,6 +130,12 @@ function loadVideo(videoItem) {
 
   // Create iframe for YouTube embed
   const iframe = document.createElement('iframe');
+  // Name the third-party frame so assistive tech can announce what it is
+  iframe.title =
+    cover
+      .getAttribute('aria-label')
+      ?.replace(/^Play video:\s*/i, '')
+      .trim() || 'Video player';
   iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
   iframe.setAttribute('allowfullscreen', '');
   iframe.setAttribute(
@@ -356,16 +369,13 @@ function initializeFilterSectionToggle() {
 
   filterHeader.addEventListener('click', () => {
     const isExpanded = filterHeader.getAttribute('aria-expanded') === 'true';
-    
-    if (isExpanded) {
-      // Collapse
-      filterHeader.setAttribute('aria-expanded', 'false');
-      filterContent.setAttribute('aria-hidden', 'true');
-    } else {
-      // Expand
-      filterHeader.setAttribute('aria-expanded', 'true');
-      filterContent.setAttribute('aria-hidden', 'false');
-    }
+    const nextExpanded = !isExpanded;
+
+    filterHeader.setAttribute('aria-expanded', String(nextExpanded));
+    filterContent.setAttribute('aria-hidden', String(!nextExpanded));
+    // Collapsing only hides the panel visually: without `inert` its buttons stay
+    // in the tab order and keyboard focus lands on controls nobody can see.
+    filterContent.inert = !nextExpanded;
   });
 }
 
@@ -380,37 +390,24 @@ function applyVideoFilters(activeTypeFilters, activeProjectFilters, videoTypeSec
   const hasTypeFilters = activeTypeFilters.size > 0;
   const hasProjectFilters = activeProjectFilters.size > 0;
 
-  // Apply type filters to sections
-  videoTypeSections.forEach((section) => {
-    if (!hasTypeFilters) {
-      // No type filters active: show section
-      section.style.display = '';
-    } else {
-      // Type filters active: show only matching sections
-      const sectionType = section.getAttribute('data-type');
-      if (activeTypeFilters.has(sectionType)) {
-        section.style.display = '';
-      } else {
-        section.style.display = 'none';
-      }
-    }
-  });
-
   // Apply project filters to individual video items
   // This works in combination with type filters (AND logic)
   videoItems.forEach((item) => {
-    if (!hasProjectFilters) {
-      // No project filters active: show item (if its section is visible)
-      item.style.display = '';
-    } else {
-      // Project filters active: show only matching items
-      const itemProject = item.getAttribute('data-project');
-      if (itemProject && activeProjectFilters.has(itemProject)) {
-        item.style.display = '';
-      } else {
-        // Hide item if it doesn't match project filter
-        item.style.display = 'none';
-      }
-    }
+    const itemProject = item.getAttribute('data-project');
+    const matchesProject =
+      !hasProjectFilters || (itemProject && activeProjectFilters.has(itemProject));
+    item.style.display = matchesProject ? '' : 'none';
+  });
+
+  // A section shows only when its type matches (or no type filter is set) and
+  // at least one card survived the project filter, so a project filter cannot
+  // leave headings standing over an empty grid.
+  videoTypeSections.forEach((section) => {
+    const sectionType = section.getAttribute('data-type');
+    const matchesType = !hasTypeFilters || activeTypeFilters.has(sectionType);
+    const hasVisibleItem = Array.from(section.querySelectorAll('.video-item')).some(
+      (item) => item.style.display !== 'none'
+    );
+    section.style.display = matchesType && hasVisibleItem ? '' : 'none';
   });
 }

@@ -304,7 +304,16 @@
     column-count: 1;
   }
 
+  // Tiles are real buttons: reset the UA button styling, keep the card look.
   .photo-item {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    width: 100%;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
     position: relative;
     break-inside: avoid;
     margin-bottom: 14px;
@@ -485,7 +494,12 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    font-size: 1.25rem;
+
+    // The glyph is an inline SVG sized by the .icon class, not a font.
+    .icon {
+      width: 20px;
+      height: 20px;
+    }
   }
 
   .image-modal-nav {
@@ -494,7 +508,11 @@
     width: 52px;
     height: 52px;
     border-radius: 50%;
-    font-size: 1.2rem;
+
+    .icon {
+      width: 22px;
+      height: 22px;
+    }
 
     &.image-modal-prev {
       left: clamp(0.75rem, 2.5vw, 2rem);

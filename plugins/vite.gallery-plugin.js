@@ -3,6 +3,45 @@ import { resolve } from 'path';
 import { sanitizeURL, sanitizeHTML } from '../utils/sanitize.js';
 
 /**
+ * Read a JPEG's pixel dimensions from its SOF marker without decoding it, so
+ * gallery thumbnails can carry `width`/`height` and reserve their space before
+ * the lazy image arrives (no reflow taller than the viewport).
+ * @param {string} filePath - Absolute path to a JPEG
+ * @returns {{width: number, height: number}|null}
+ */
+function readJpegSize(filePath) {
+  try {
+    const buffer = readFileSync(filePath);
+    if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) return null;
+
+    let offset = 2;
+    while (offset + 9 <= buffer.length) {
+      if (buffer[offset] !== 0xff) {
+        offset += 1;
+        continue;
+      }
+
+      const marker = buffer[offset + 1];
+      // SOF0–SOF15, skipping DHT (0xC4), JPG (0xC8) and DAC (0xCC)
+      const isStartOfFrame =
+        marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+
+      if (isStartOfFrame) {
+        return {
+          height: buffer.readUInt16BE(offset + 5),
+          width: buffer.readUInt16BE(offset + 7),
+        };
+      }
+
+      offset += 2 + buffer.readUInt16BE(offset + 2);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Generic gallery plugin for photography, videography, and discography
  * Uses component templates from src/components/ and JSON data from public/api/
  */
@@ -65,11 +104,11 @@ export default function galleryPlugin() {
               const index = match[1];
               const quality = match[2].toLowerCase();
               const ext = match[3];
-              
+
               if (!filesByIndex[index]) {
                 filesByIndex[index] = { ld: null, hd: null, ext: ext };
               }
-              
+
               if (quality === 'ld') {
                 filesByIndex[index].ld = file;
               } else if (quality === 'hd') {
@@ -81,37 +120,41 @@ export default function galleryPlugin() {
           // Load template
           const template = readFileSync(templatePath, 'utf-8');
 
-          // Generate HTML for each photo, randomized on each page load
-          const indices = Object.keys(filesByIndex);
-          
-          // Shuffle array using Fisher-Yates algorithm
-          for (let i = indices.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [indices[i], indices[j]] = [indices[j], indices[i]];
-          }
-          
+          // Stable build order (numeric by index). The gallery shuffles its
+          // tiles client-side, so each visit still gets a fresh arrangement
+          // without making every build produce a different page.
+          const indices = Object.keys(filesByIndex).sort((a, b) => Number(a) - Number(b));
+
           itemsHTML = indices
             .map((index) => {
               const fileData = filesByIndex[index];
               const alt = `Photography ${index}`;
-              
+
               // Determine gallery image (prefer ld, fallback to hd if ld doesn't exist)
               const galleryImage = fileData.ld || fileData.hd;
-              
+
               // Determine lightbox image (prefer hd, fallback to ld if hd doesn't exist)
               const lightboxImage = fileData.hd || fileData.ld;
-              
+
               if (!galleryImage) return '';
-              
+
               const gallerySrc = `/img/photography/${galleryImage}`;
               const lightboxSrc = `/img/photography/${lightboxImage}`;
-              
+
+              // Reserve the thumbnail's aspect ratio. Non-JPEG sources (a couple
+              // of WebP thumbs) simply render without explicit dimensions.
+              const size = /\.jpe?g$/i.test(galleryImage)
+                ? readJpegSize(resolve(photoDir, galleryImage))
+                : null;
+              const sizeAttrs = size ? ` width="${size.width}" height="${size.height}"` : '';
+
               let itemHTML = template
                 .replace(/{{INDEX}}/g, index)
                 .replace(/{{ALT}}/g, alt)
                 .replace(/{{IMAGE_SRC}}/g, gallerySrc)
-                .replace(/{{HD_IMAGE_SRC}}/g, lightboxSrc);
-              
+                .replace(/{{HD_IMAGE_SRC}}/g, lightboxSrc)
+                .replace(/{{SIZE_ATTRS}}/g, sizeAttrs);
+
               // Add consistent indentation (12 spaces)
               return '            ' + itemHTML.trim().replace(/\n/g, '\n            ');
             })
@@ -172,9 +215,11 @@ export default function galleryPlugin() {
                 const videosHTML = typeVideos
                   .map((item) => {
                     // Use cover URL directly if it's a full URL, otherwise prepend the path
-                    const coverSrc = item.cover && (item.cover.startsWith('http://') || item.cover.startsWith('https://'))
-                      ? sanitizeURL(item.cover)
-                      : sanitizeURL(`/img/videography/${item.cover}`);
+                    const coverSrc =
+                      item.cover &&
+                      (item.cover.startsWith('http://') || item.cover.startsWith('https://'))
+                        ? sanitizeURL(item.cover)
+                        : sanitizeURL(`/img/videography/${item.cover}`);
                     const title = sanitizeHTML(item.title);
                     const videoId = item.videoId;
                     const project = item.project || '';
@@ -193,20 +238,18 @@ export default function galleryPlugin() {
                     }
 
                     // Add consistent indentation (16 spaces for nested)
-                    return '                ' + itemHTML.trim().replace(/\n/g, '\n                ');
+                    return (
+                      '                ' + itemHTML.trim().replace(/\n/g, '\n                ')
+                    );
                   })
                   .join('\n');
 
-                // Get unique projects for this type section (space-separated for multiple projects)
-                const projectsInType = [...new Set(typeVideos.map(v => v.project).filter(Boolean))];
-                const projectAttr = projectsInType.length > 0 
-                  ? ` data-project="${projectsInType.map(p => sanitizeHTML(p)).join(' ')}"`
-                  : '';
-
-                // Create type section with heading
-                return `          <div class="video-type-section" data-type="${type}"${projectAttr}>
+                // Create type section with heading. The grid (not the outer
+                // section) is the list, so every list item is a direct child
+                // of the list instead of being nested inside plain divs.
+                return `          <div class="video-type-section" data-type="${type}">
             <h2 class="video-type-heading" data-reveal>${typeName}</h2>
-            <div class="video-grid" data-reveal-group>
+            <div class="video-grid" role="list" aria-label="${typeName}" data-reveal-group>
 ${videosHTML}
             </div>
           </div>`;
@@ -220,18 +263,31 @@ ${videosHTML}
                 const date = item.date || '';
                 const embed = item.embed || '';
 
+                // The data stores `MM/YYYY`, but `<time datetime>` needs a
+                // machine-readable `YYYY-MM`; the visible text keeps its format.
+                const machineDate = /^(\d{2})\/(\d{4})$/.test(date)
+                  ? `${date.slice(3)}-${date.slice(0, 2)}`
+                  : date;
+
                 // Build date HTML if date exists
                 const dateHTML = date
-                  ? `<time class="album-date" datetime="${date}">${date}</time>`
+                  ? `<time class="album-date" datetime="${machineDate}">${date}</time>`
                   : '';
+
+                // Third-party iframes need an accessible name of their own; the
+                // wrapping group label alone does not name them.
+                const titledEmbed = embed.replace(
+                  /<iframe\b(?![^>]*\btitle=)/i,
+                  `<iframe title="Music player for ${title}"`
+                );
 
                 // Build embed HTML if embed exists
                 const embedHTML = embed
-                  ? `<div class="album-embed" aria-label="Music player for ${title}">
+                  ? `<div class="album-embed" role="group" aria-label="Music player for ${title}">
                 <div class="iframe-loading">
                   <div class="loading-spinner"></div>
                 </div>
-                ${embed}
+                ${titledEmbed}
               </div>`
                   : '';
 
@@ -256,4 +312,3 @@ ${videosHTML}
     },
   };
 }
-

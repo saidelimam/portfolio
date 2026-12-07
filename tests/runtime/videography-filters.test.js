@@ -152,6 +152,15 @@ describe('Videography filters: restoring from the URL', () => {
     expect(document.querySelector('[data-video-id="a1"]').style.display).toBe('');
   });
 
+  it('hides sections whose cards are all filtered out by a project filter', () => {
+    window.history.replaceState(null, '', '/videography?project=ALifeExp');
+    initializeVideoFilters();
+
+    // The film section only holds Quazar videos, so its heading goes too
+    expect(sectionByType('film').style.display).toBe('none');
+    expect(sectionByType('demoreel').style.display).toBe('');
+  });
+
   it('restores multiple type filters from repeated URL parameters', () => {
     window.history.replaceState(null, '', '/videography?type=film&type=demoreel');
     initializeVideoFilters();

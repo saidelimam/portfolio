@@ -14,7 +14,9 @@
         <ul class="nav-links" role="list">
           <li role="listitem"><a href="/" aria-label="Go to Home">Home</a></li>
           <li role="listitem"><a href="/work" aria-label="Browse all projects">Work</a></li>
-          <li role="listitem"><a href="/photography" aria-label="Go to Photography gallery">Photography</a></li>
+          <li role="listitem">
+            <a href="/photography" aria-current="page" aria-label="Go to Photography gallery">Photography</a>
+          </li>
           <li role="listitem"><a href="/videography" aria-label="Go to Videography gallery">Videography</a></li>
           <li role="listitem"><a href="/discography" aria-label="Go to Discography gallery">Discography</a></li>
         </ul>
@@ -44,7 +46,7 @@
             <h1 id="photography-heading" class="gallery-title">Photography</h1>
           </div>
 
-          <div class="photo-mosaic" role="list" aria-label="Photography gallery" data-reveal-group>{{PHOTOS}}</div>
+          <div class="photo-mosaic" data-reveal-group>{{PHOTOS}}</div>
         </div>
       </section>
     </main>
@@ -65,7 +67,7 @@
         <div class="image-modal-loading">
           <div class="loading-spinner"></div>
         </div>
-        <img src="" alt="" class="image-modal-img" draggable="false" />
+        <img alt="" class="image-modal-img" draggable="false" />
       </div>
     </div>
 

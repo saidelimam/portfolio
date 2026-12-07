@@ -114,6 +114,17 @@
     <meta property="twitter:description" content="{{TWITTER_DESCRIPTION}}" />
     <meta property="twitter:image" content="{{TWITTER_IMAGE}}" />
     <meta property="twitter:image:alt" content="{{TWITTER_IMAGE_ALT}}" />
+
+    <!-- Without JavaScript the reveal observer never marks content visible;
+         this keeps the page readable instead of leaving it transparent. -->
+    <noscript>
+      <style>
+        [data-reveal] {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <!-- Inline SVG icon sprite (replaces the Font Awesome webfont dependency).
