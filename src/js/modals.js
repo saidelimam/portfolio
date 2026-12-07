@@ -142,7 +142,10 @@ export function closeModal(modalId, contentElement = null, closeMethod = 'button
   if (!modal) return;
 
   // Get modal content element
-  const modalContent = contentElement || modal.querySelector('.modal-content') || document.getElementById('modal-content');
+  const modalContent =
+    contentElement ||
+    modal.querySelector('.modal-content') ||
+    document.getElementById('modal-content');
 
   // Pause all media if content element is provided
   if (modalContent) {
@@ -158,7 +161,7 @@ export function closeModal(modalId, contentElement = null, closeMethod = 'button
     // Button/click outside: zoom-out fade animation
     // Reset styles to ensure CSS transitions work properly
     resetModalStyles(modal, modalContent);
-    
+
     // Trigger the CSS zoom-out fade animation
     modal.classList.remove('active');
     removeModalOpen();
@@ -177,35 +180,59 @@ export function openModal(modalId) {
   setModalOpen();
 }
 
+// Close handlers are bound once per modal element. Opening a modal re-runs the
+// initialiser, so without this the Escape and backdrop listeners would stack up
+// and a single press would close the dialog several times over.
+const closeHandlerState = new WeakMap();
+const boundCloseButtons = new WeakSet();
+
 /**
  * Initialize modal close handlers (click outside, Escape key, close button)
+ * Safe to call again each time a modal opens; handlers are not duplicated.
  * @param {string} modalId - The ID of the modal
  * @param {Function} closeCallback - Callback function to call when closing
  * @param {string} [closeButtonSelector] - Selector for close button (default: '.modal-close')
  */
-export function initializeModalCloseHandlers(modalId, closeCallback, closeButtonSelector = '.modal-close') {
+export function initializeModalCloseHandlers(
+  modalId,
+  closeCallback,
+  closeButtonSelector = '.modal-close'
+) {
   const modal = document.getElementById(modalId);
   if (!modal) return;
 
-  // Close button handler
-  const closeButton = modal.querySelector(closeButtonSelector);
-  if (closeButton) {
-    closeButton.addEventListener('click', closeCallback);
+  let state = closeHandlerState.get(modal);
+
+  if (!state) {
+    state = {
+      close: closeCallback,
+      onBackdropClick(event) {
+        if (event.target === modal) {
+          state.close();
+        }
+      },
+      onEscape(event) {
+        if (event.key === 'Escape' && modal.classList.contains('active')) {
+          state.close();
+        }
+      },
+    };
+
+    closeHandlerState.set(modal, state);
+    modal.addEventListener('click', state.onBackdropClick);
+    document.addEventListener('keydown', state.onEscape);
+  } else {
+    // A reopened modal passes a fresh callback: keep the listeners, swap it in.
+    state.close = closeCallback;
   }
 
-  // Click outside modal to close
-  modal.addEventListener('click', function (e) {
-    if (e.target === modal) {
-      closeCallback();
-    }
-  });
-
-  // Close on Escape key
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal.classList.contains('active')) {
-      closeCallback();
-    }
-  });
+  // The close button is rebuilt with the modal content on every open, so bind
+  // it whenever a node appears that has not been wired up yet.
+  const closeButton = modal.querySelector(closeButtonSelector);
+  if (closeButton && !boundCloseButtons.has(closeButton)) {
+    boundCloseButtons.add(closeButton);
+    closeButton.addEventListener('click', () => state.close());
+  }
 }
 
 /**
@@ -216,15 +243,15 @@ export function initializeModalCloseHandlers(modalId, closeCallback, closeButton
  * @param {HTMLElement} [contentElement] - Optional content element to pause media in
  */
 export function initializeModalNavigation(modalId, closeCallback, contentElement = null) {
-  window.addEventListener('popstate', function(event) {
+  window.addEventListener('popstate', function (event) {
     const modal = document.getElementById(modalId);
-    
+
     if (modal && modal.classList.contains('active')) {
       // Pause all media if content element is provided
       if (contentElement) {
         pauseAllMedia(contentElement);
       }
-      
+
       closeCallback();
     }
   });
@@ -251,27 +278,41 @@ export function handleModalIframeSpinner(container) {
   }
 }
 
+// The gesture listeners live on the modal's persistent content element, which is
+// kept across opens, so they are bound once and reused (only the callback moves).
+const touchSwipeState = new WeakMap();
+
 /**
  * Initialize touch swipe-down to close modal on mobile
  * Only works when modal content is scrolled to the top
+ * Safe to call again each time a modal opens; gesture listeners are not duplicated.
  * @param {string} modalId - The ID of the modal
  * @param {Function} closeCallback - Callback function to call when closing
  */
 export function initializeModalTouchSwipe(modalId, closeCallback) {
   const modal = document.getElementById(modalId);
   const modalContent = document.getElementById('modal-content');
-  
+
   if (!modal || !modalContent) return;
-  
+
   let touchStartY = 0;
   let touchCurrentY = 0;
   let isDragging = false;
   let scrollAtTop = false;
-  
+
   // Check if device supports touch
   const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   if (!isTouchDevice) return;
-  
+
+  const existingSwipeState = touchSwipeState.get(modalContent);
+  if (existingSwipeState) {
+    existingSwipeState.close = closeCallback;
+    return;
+  }
+
+  const swipeState = { close: closeCallback };
+  touchSwipeState.set(modalContent, swipeState);
+
   /**
    * Reset touch state
    */
@@ -279,7 +320,7 @@ export function initializeModalTouchSwipe(modalId, closeCallback) {
     touchStartY = 0;
     touchCurrentY = 0;
   }
-  
+
   /**
    * Snap modal back to original position
    */
@@ -288,104 +329,120 @@ export function initializeModalTouchSwipe(modalId, closeCallback) {
     modalContent.style.transform = '';
     modal.style.transition = 'background-color 0.3s ease-out';
     modal.style.backgroundColor = '';
-    
+
     setTimeout(() => {
       modalContent.style.transition = '';
       modal.style.transition = '';
     }, SWIPE_SNAP_BACK_DURATION);
   }
-  
+
   /**
    * Animate modal close with slide-down
    */
   function animateClose(deltaY) {
     modalContent.style.transition = 'transform 0.3s ease-out';
     modalContent.style.transform = `scale(1) translateY(100vh)`;
-    modal.style.transition = 'background-color 0.3s ease-out, backdrop-filter 0.3s ease-out, -webkit-backdrop-filter 0.3s ease-out, opacity 0.3s ease-out';
+    modal.style.transition =
+      'background-color 0.3s ease-out, backdrop-filter 0.3s ease-out, -webkit-backdrop-filter 0.3s ease-out, opacity 0.3s ease-out';
     modal.style.backgroundColor = 'rgba(0, 0, 0, 0)';
     modal.style.backdropFilter = 'blur(0px)';
     modal.style.webkitBackdropFilter = 'blur(0px)';
     modal.style.opacity = '0';
-    
+
     setTimeout(() => {
       const modalElement = document.getElementById(modalId);
-      
+
       // Disable transitions before final state changes
       modalElement.style.transition = 'none';
       modalContent.style.transition = 'none';
       modalElement.style.visibility = 'hidden';
       modalContent.style.transform = 'scale(0.8) translateY(100vh)';
-      
+
       // Close modal
       closeModal(modalId, modalContent, 'swipe');
-      
+
       // Reset styles for next opening
       requestAnimationFrame(() => {
         modalContent.style.transform = '';
         modal.style.backgroundColor = '';
         modal.style.backdropFilter = '';
         modal.style.webkitBackdropFilter = '';
-        
+
         setTimeout(() => {
           resetModalStyles(modalElement, modalContent);
         }, 50);
       });
-      
-      closeCallback('swipe');
+
+      swipeState.close('swipe');
     }, SWIPE_ANIMATION_DURATION);
   }
-  
-  // Touch start - only allow if scrolled to top
-  modalContent.addEventListener('touchstart', function(e) {
-    scrollAtTop = modalContent.scrollTop === 0;
-    
-    if (scrollAtTop && e.touches.length === 1) {
-      touchStartY = e.touches[0].clientY;
-      isDragging = true;
-      modalContent.style.transition = 'none';
-    }
-  }, { passive: true });
-  
-  // Touch move - drag modal down
-  modalContent.addEventListener('touchmove', function(e) {
-    if (!isDragging || !scrollAtTop) return;
-    
-    touchCurrentY = e.touches[0].clientY;
-    const deltaY = touchCurrentY - touchStartY;
-    
-    if (deltaY > 0) {
-      modalContent.style.transform = `scale(1) translateY(${deltaY}px)`;
-      
-      const opacity = Math.max(0, 1 - (deltaY / SWIPE_MAX_DRAG));
-      modal.style.backgroundColor = `rgba(0, 0, 0, ${0.8 * opacity})`;
-      
-      e.preventDefault();
-    }
-  }, { passive: false });
-  
-  // Touch end - close if dragged far enough, otherwise snap back
-  modalContent.addEventListener('touchend', function() {
-    if (!isDragging) return;
-    
-    isDragging = false;
-    const deltaY = touchCurrentY - touchStartY;
-    
-    if (deltaY > SWIPE_CLOSE_THRESHOLD) {
-      animateClose(deltaY);
-    } else {
-      snapBack();
-    }
-    
-    resetTouchState();
-  }, { passive: true });
-  
-  // Reset if touch is cancelled
-  modalContent.addEventListener('touchcancel', function() {
-    if (isDragging) {
-      isDragging = false;
-      snapBack();
-      resetTouchState();
-    }
-  }, { passive: true });
-}
 
+  // Touch start - only allow if scrolled to top
+  modalContent.addEventListener(
+    'touchstart',
+    function (e) {
+      scrollAtTop = modalContent.scrollTop === 0;
+
+      if (scrollAtTop && e.touches.length === 1) {
+        touchStartY = e.touches[0].clientY;
+        isDragging = true;
+        modalContent.style.transition = 'none';
+      }
+    },
+    { passive: true }
+  );
+
+  // Touch move - drag modal down
+  modalContent.addEventListener(
+    'touchmove',
+    function (e) {
+      if (!isDragging || !scrollAtTop) return;
+
+      touchCurrentY = e.touches[0].clientY;
+      const deltaY = touchCurrentY - touchStartY;
+
+      if (deltaY > 0) {
+        modalContent.style.transform = `scale(1) translateY(${deltaY}px)`;
+
+        const opacity = Math.max(0, 1 - deltaY / SWIPE_MAX_DRAG);
+        modal.style.backgroundColor = `rgba(0, 0, 0, ${0.8 * opacity})`;
+
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  // Touch end - close if dragged far enough, otherwise snap back
+  modalContent.addEventListener(
+    'touchend',
+    function () {
+      if (!isDragging) return;
+
+      isDragging = false;
+      const deltaY = touchCurrentY - touchStartY;
+
+      if (deltaY > SWIPE_CLOSE_THRESHOLD) {
+        animateClose(deltaY);
+      } else {
+        snapBack();
+      }
+
+      resetTouchState();
+    },
+    { passive: true }
+  );
+
+  // Reset if touch is cancelled
+  modalContent.addEventListener(
+    'touchcancel',
+    function () {
+      if (isDragging) {
+        isDragging = false;
+        snapBack();
+        resetTouchState();
+      }
+    },
+    { passive: true }
+  );
+}
