@@ -7,13 +7,8 @@
     <title>Privacy Policy - Said Elimam</title>
     <link rel="icon" type="image/webp" href="/favicon.webp" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="/fonts/roboto.css" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-    />
+    <link rel="stylesheet" href="/fonts/display.css" />
     <meta name="theme-color" content="#0a0c12" />
     <style>
       * {
@@ -534,40 +529,7 @@
       <svg class="icon" aria-hidden="true"><use href="#i-chevron-up" /></svg>
     </button>
 
-    <!-- Scroll to Top Button Script -->
-    <script>
-      (function () {
-        const scrollButton = document.querySelector('.scroll-to-top');
-        if (!scrollButton) return;
-
-        function toggleScrollButton() {
-          if (window.pageYOffset > 300) {
-            scrollButton.classList.add('visible');
-            scrollButton.style.display = 'flex';
-          } else {
-            scrollButton.classList.remove('visible');
-          }
-        }
-
-        scrollButton.addEventListener('click', function () {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-
-        window.addEventListener('scroll', toggleScrollButton);
-        toggleScrollButton();
-
-        // Header scroll effect
-        const header = document.querySelector('header');
-        if (header) {
-          window.addEventListener('scroll', function () {
-            if (window.pageYOffset > 50) {
-              header.classList.add('scrolled');
-            } else {
-              header.classList.remove('scrolled');
-            }
-          });
-        }
-      })();
-    </script>
+    <!-- Scroll to Top / header behaviour (external module: no inline script) -->
+    <script type="module" src="../src/js/privacy.js"></script>
   </body>
 </html>

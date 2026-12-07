@@ -11,7 +11,7 @@ The site implements comprehensive security headers through multiple layers:
 When deployed, the following headers should be configured on your server:
 
 ```
-Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 
 X-Content-Type-Options: nosniff
 
@@ -161,9 +161,10 @@ Current devDependencies:
 
 ## External Resources
 
-The site loads resources from trusted CDNs:
+The site serves every asset itself — there are no third-party runtime dependencies:
 
-- Google Fonts (https://fonts.googleapis.com, https://fonts.gstatic.com)
+- Fonts (Roboto, Fraunces, Space Grotesk) are self-hosted under `/fonts/`
+- Scripts and styles are bundled from this repository and served from the same origin
 - All resources use HTTPS
 
 ## Reporting Security Issues

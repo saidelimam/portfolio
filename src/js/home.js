@@ -56,6 +56,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // Initialize home-specific features
   initializeAboutReadMore();
+  initializePortraitFallback();
 
   // Reveal sections on scroll (IntersectionObserver based)
   initializeScrollReveal();
@@ -92,6 +93,27 @@ export function initializeAboutReadMore() {
       }
     }
   });
+}
+
+/**
+ * Hide the portrait block if the image cannot load. This replaces the inline
+ * `onerror` attribute the markup used to carry, so the page needs no inline
+ * script at all and the CSP can forbid them.
+ */
+export function initializePortraitFallback() {
+  const portrait = document.querySelector('.profile-picture img');
+  if (!portrait) return;
+
+  const hidePortrait = () => {
+    const wrapper = portrait.parentElement;
+    if (wrapper) wrapper.style.display = 'none';
+  };
+
+  if (portrait.complete && portrait.naturalWidth === 0) {
+    hidePortrait();
+  } else {
+    portrait.addEventListener('error', hidePortrait, { once: true });
+  }
 }
 
 /**

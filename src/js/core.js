@@ -4,7 +4,16 @@
  * This is imported by page-specific scripts as needed
  */
 
-import { debounce, isInstagramBrowser, detectLowPerformanceDevice, createScrollHandler, initializeGlobalImageProtection } from './utils.js';
+// The footer/meta copyright year is shared by every page, so it updates from
+// here instead of an inline script in layout.html (keeps script-src 'self').
+import './year.js';
+import {
+  debounce,
+  isInstagramBrowser,
+  detectLowPerformanceDevice,
+  createScrollHandler,
+  initializeGlobalImageProtection,
+} from './utils.js';
 
 /**
  * Initialize performance optimizations
@@ -13,7 +22,7 @@ import { debounce, isInstagramBrowser, detectLowPerformanceDevice, createScrollH
  */
 export function initializePerformanceOptimizations() {
   const userAgent = navigator.userAgent || '';
-  
+
   // Detect Opera browser
   const isOpera =
     (!!window.opr && !!opr.addons) || !!window.opera || userAgent.indexOf(' OPR/') >= 0;
@@ -166,7 +175,7 @@ export function initializeScrollToTop() {
       scrollToTopButton.classList.remove('visible');
     }
   });
-  
+
   window.addEventListener('scroll', scrollHandler, { passive: true });
 
   // Scroll to top functionality
@@ -184,7 +193,7 @@ export function initializeScrollToTop() {
  */
 export function initializePageLoadingSpinner() {
   const spinner = document.getElementById('page-loading-spinner');
-  
+
   if (!spinner) return;
 
   // Store timeout reference to clear it if needed
@@ -193,13 +202,13 @@ export function initializePageLoadingSpinner() {
   // Function to show spinner
   function showSpinner() {
     spinner.classList.add('active');
-    
+
     // Clear any existing timeout
     if (timeoutId) {
       clearTimeout(timeoutId);
       timeoutId = null;
     }
-    
+
     // Set timeout to hide spinner after 5 seconds if page hasn't loaded yet
     timeoutId = setTimeout(() => {
       hideSpinner();
@@ -210,7 +219,7 @@ export function initializePageLoadingSpinner() {
   // Function to hide spinner
   function hideSpinner() {
     spinner.classList.remove('active');
-    
+
     // Clear timeout if spinner is hidden before timeout expires
     if (timeoutId) {
       clearTimeout(timeoutId);
@@ -242,17 +251,21 @@ export function initializePageLoadingSpinner() {
   }
 
   // Handle clicks on internal links
-  document.addEventListener('click', function (e) {
-    const link = e.target.closest('a');
-    
-    if (!link) return;
-    
-    // Only handle internal links
-    if (!isInternalLink(link)) return;
+  document.addEventListener(
+    'click',
+    function (e) {
+      const link = e.target.closest('a');
 
-    // Show spinner when internal link is clicked
-    showSpinner();
-  }, true); // Use capture phase to catch clicks early
+      if (!link) return;
+
+      // Only handle internal links
+      if (!isInternalLink(link)) return;
+
+      // Show spinner when internal link is clicked
+      showSpinner();
+    },
+    true
+  ); // Use capture phase to catch clicks early
 
   // Hide spinner immediately on initialization (in case page was restored from cache)
   hideSpinner();
@@ -286,4 +299,3 @@ export function initializePageLoadingSpinner() {
     document.addEventListener('DOMContentLoaded', hideSpinner);
   }
 }
-

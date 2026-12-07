@@ -61,25 +61,11 @@
       }
     </style>
 
-    <!-- Preconnect to font/asset origins for faster loading -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
-    <!-- External stylesheets -->
-    <link rel="stylesheet" href="/fonts/roboto.css" media="print" onload="this.media='all'" fetchpriority="high" />
-    <noscript><link rel="stylesheet" href="/fonts/roboto.css" fetchpriority="high" /></noscript>
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-      />
-    </noscript>
+    <!-- Self-hosted webfonts. Keeping every font on this origin removes the
+         third-party font hosts from the CSP and saves the extra DNS/TLS trip
+         before text can render. Both files are small and cacheable. -->
+    <link rel="stylesheet" href="/fonts/roboto.css" fetchpriority="high" />
+    <link rel="stylesheet" href="/fonts/display.css" fetchpriority="high" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
@@ -474,22 +460,6 @@
 
     <!-- Structured data (JSON-LD) for rich search results -->
     {{STRUCTURED_DATA}}
-
-    <!-- Keep the copyright year current for JS-enabled visitors (both the meta
-         tag and the visible footer). The static markup ships the build year as
-         the no-JS fallback. -->
-    <script>
-      (function () {
-        var year = String(new Date().getFullYear());
-        var meta = document.querySelector('meta[name="copyright"]');
-        if (meta) {
-          meta.setAttribute('content', meta.getAttribute('content').replace(/\d{4}/, year));
-        }
-        document.querySelectorAll('[data-current-year]').forEach(function (el) {
-          el.textContent = year;
-        });
-      })();
-    </script>
 
     <!-- JavaScript - Load as modules for modern browsers (automatically deferred) -->
     <!-- NOTE: Vite automatically processes script modules and handles bundling/hashing -->
