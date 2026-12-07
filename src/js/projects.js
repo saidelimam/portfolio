@@ -132,9 +132,28 @@ function initializeProjectsExpansion() {
     if (label) label.textContent = 'Show all projects';
   }
 
-  toggle.addEventListener('click', () => {
-    if (isExpanded()) collapse();
-    else expand();
+  toggle.addEventListener('click', (event) => {
+    // Keyboard activation (Enter/Space) reports detail 0; a pointer click
+    // carries its click count. Only keyboard users need the focus move, since
+    // they are the ones who would otherwise lose their place when a whole
+    // panel of cards appears elsewhere on the page.
+    const fromKeyboard = event.detail === 0;
+
+    if (isExpanded()) {
+      // Folding makes the panel inert, which would drop focus to the document
+      // body. Hand it back to the toggle instead.
+      const focusInsidePanel = panel.contains(document.activeElement);
+      collapse();
+      if (focusInsidePanel) toggle.focus({ preventScroll: true });
+      return;
+    }
+
+    expand();
+
+    if (fromKeyboard) {
+      const firstCard = panel.querySelector('.project-card-trigger');
+      if (firstCard) firstCard.focus({ preventScroll: true });
+    }
   });
 }
 
