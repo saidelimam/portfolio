@@ -26,10 +26,6 @@ import {
 // Project data loaded from JSON file
 let projectsData = [];
 
-// Set when a project modal is reached from the /work archive, so dismissing it
-// can hand the visitor back to the archive instead of stranding them on home.
-let restoreArchiveOnClose = false;
-
 /**
  * Stable slug for a project permalink. The JSON stores it; the derived fallback
  * keeps older data files working.
@@ -207,52 +203,71 @@ function openProjectModal(projectIndex, { updateHistory = true } = {}) {
   const snapshotURL = sanitizeURL(project.snapshot);
 
   // Create modal content HTML
+  const typeIcon = getProjectTypeIcon(project.type);
+  const typeClass = rawType && /^[a-z-]+$/.test(rawType) ? ` modal-type-${rawType}` : '';
+
   const modalHTML = `
-    <div class="modal-header">
-      <div class="modal-title-container">
-        ${
-          project.icon
-            ? `<img src="${iconURL}" alt="${title} icon" class="modal-icon">`
-            : `<svg class="icon modal-icon-fallback" aria-hidden="true"><use href="#i-${getProjectTypeIcon(project.type)}" /></svg>`
-        }
-        <h2 class="modal-title" id="modal-title">${title}</h2>
+    <div class="modal-shell${typeClass}">
+      <div class="modal-header">
+        <div class="modal-heading">
+          <span class="modal-mark" aria-hidden="true">
+            ${
+              project.icon
+                ? `<img src="${iconURL}" alt="" class="modal-mark-icon">`
+                : `<svg class="icon" aria-hidden="true"><use href="#i-${typeIcon}" /></svg>`
+            }
+          </span>
+          <div class="modal-heading-text">
+            ${
+              type
+                ? `<span class="modal-chip"><svg class="icon" aria-hidden="true"><use href="#i-${typeIcon}" /></svg>${type}</span>`
+                : ''
+            }
+            <h2 class="modal-title" id="modal-title">${title}</h2>
+            ${date ? `<p class="modal-date-line">${date}</p>` : ''}
+          </div>
+        </div>
+        <button class="modal-close" aria-label="Close details"><svg class="icon" aria-hidden="true"><use href="#i-xmark" /></svg></button>
       </div>
-      <button class="modal-close" aria-label="Close details">&times;</button>
-    </div>
-    <div class="modal-body">
-      ${
-        project.embed
-          ? `<div class="${project.type === 'film' ? 'modal-embed-responsive' : 'modal-embed'}">
+      <div class="modal-body">
+        ${
+          project.embed
+            ? `<div class="${project.type === 'film' ? 'modal-embed-responsive' : 'modal-embed'}">
         <div class="iframe-loading">
           <div class="loading-spinner"></div>
         </div>
         ${sanitizeEmbed(project.embed)}
       </div>`
-          : `<p class="modal-description">${headline}</p>`
-      }
-      <div class="modal-content-wrapper">
-        <div class="modal-details">
-          <h3>Project Details</h3>
-          <div class="modal-meta">
-            ${project.type ? `<p class="modal-type"><strong>Type:</strong> ${type}</p>` : ''}
-            ${project.date ? `<p class="modal-date"><strong>Date:</strong> ${date}</p>` : ''}
-            ${project.credits ? `<p class="modal-credits"><strong>Credits:</strong> ${credits}</p>` : ''}
+            : `<p class="modal-description">${headline}</p>`
+        }
+        <div class="modal-content-wrapper">
+          <div class="modal-details">
+            <h3>Project details</h3>
+            ${credits ? `<p class="modal-credits"><strong>Credits</strong>${credits}</p>` : ''}
+            <p class="modal-details-text" id="modal-description">${details}</p>
           </div>
-          <p class="modal-details-text" id="modal-description">${details}</p>
+          ${project.snapshot ? `<img src="${snapshotURL}" alt="${title} snapshot" class="modal-screenshot" draggable="false">` : ''}
         </div>
-        ${project.snapshot ? `<img src="${snapshotURL}" alt="${title} snapshot" class="modal-screenshot" draggable="false">` : ''}
-      </div>
-      <div class="modal-technologies">
-        <h3>Tags</h3>
-        <div class="tech-tags">
-          ${project.tags.map((tag) => `<span class="tech-tag">${sanitizeHTML(tag)}</span>`).join('')}
-        </div>
-      </div>
-      <div class="modal-links">
-        <h3>Links</h3>
-        <div class="project-links">
-          ${project.links.map((link) => `<a href="${sanitizeURL(link.url)}" class="project-link" target="_blank" rel="noopener noreferrer">${sanitizeHTML(link.text)}</a>`).join('')}
-        </div>
+        ${
+          project.tags && project.tags.length
+            ? `<div class="modal-technologies">
+          <h3>Tags</h3>
+          <div class="tech-tags">
+            ${project.tags.map((tag) => `<span class="tech-tag">${sanitizeHTML(tag)}</span>`).join('')}
+          </div>
+        </div>`
+            : ''
+        }
+        ${
+          project.links && project.links.length
+            ? `<div class="modal-links">
+          <h3>Links</h3>
+          <div class="project-links">
+            ${project.links.map((link) => `<a href="${sanitizeURL(link.url)}" class="project-link" target="_blank" rel="noopener noreferrer">${sanitizeHTML(link.text)}</a>`).join('')}
+          </div>
+        </div>`
+            : ''
+        }
       </div>
     </div>
   `;
@@ -346,16 +361,49 @@ function closeProjectModal(closeMethod = 'button') {
   // Release the focus trap and return focus to the card that opened the modal
   deactivateFocusTrap(modal);
 
-  if (restoreArchiveOnClose) {
-    // The visitor picked this project from /work: step back to the archive they
-    // left, rather than dropping them on the home page with their place lost.
-    restoreArchiveOnClose = false;
-    history.back();
-    return;
-  }
-
   // Restore URL to original without adding history entry
   history.replaceState(null, '', window.location.pathname);
+}
+
+/**
+ * The project index behind a permalink href, or -1 when it points elsewhere.
+ */
+function projectIndexFromHref(href) {
+  const match = String(href || '').match(/#project\/([^#/?]+)\/?$/);
+  if (!match) return -1;
+  const slug = decodeURIComponent(match[1]);
+  return projectsData.findIndex((project) => projectSlug(project) === slug);
+}
+
+/**
+ * Wire the /work archive cards. Their hrefs point at the home permalink so
+ * middle-click, a new tab and a JS-less visit still work, but a plain click
+ * opens the project modal right here on the archive page instead of navigating
+ * away from the list the visitor is browsing.
+ */
+function initializeArchiveProjectCards() {
+  document.querySelectorAll('a.project-card-trigger').forEach((link) => {
+    if (projectIndexFromHref(link.getAttribute('href')) === -1) return;
+
+    link.addEventListener('click', (event) => {
+      // Let modified clicks (new tab, new window, download) keep their default.
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const index = projectIndexFromHref(link.getAttribute('href'));
+      if (index === -1) return;
+
+      event.preventDefault();
+      openProjectModal(index);
+    });
+  });
 }
 
 /**
@@ -368,8 +416,6 @@ function initializeProjectModalNavigation() {
   initializeModalNavigation(
     'project-modal',
     () => {
-      // Browser back already moved us; a pending archive return would be stale.
-      restoreArchiveOnClose = false;
       pauseAllMedia(modalContent);
       const modal = document.getElementById('project-modal');
       if (modal) {
@@ -382,12 +428,26 @@ function initializeProjectModalNavigation() {
   );
 }
 
+/**
+ * Follow `#project/<slug>` changes made without a reload — a pasted permalink,
+ * a link to another project from the current page, or a jump from the archive.
+ */
+function initializeProjectPermalinkNavigation() {
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash.startsWith('#project/')) {
+      openProjectFromHash();
+    }
+  });
+}
+
 // Initialize modal navigation support when DOM is ready
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializeProjectModalNavigation);
+  document.addEventListener('DOMContentLoaded', initializeProjectPermalinkNavigation);
 } else {
   // DOM already loaded
   initializeProjectModalNavigation();
+  initializeProjectPermalinkNavigation();
 }
 
 /**
@@ -402,10 +462,6 @@ function openProjectFromHash() {
   const index = projectsData.findIndex((project) => projectSlug(project) === slug);
   if (index === -1) return false;
 
-  // Remember where the permalink was followed from: archive cards navigate to
-  // the home page, and closing that modal should put the visitor back on /work.
-  restoreArchiveOnClose = history.length > 1 && /\/work\/?$/.test(document.referrer || '');
-
   openProjectModal(index, { updateHistory: false });
   return true;
 }
@@ -415,6 +471,7 @@ export {
   loadProjectsData,
   initializeProjectCards,
   initializeProjectsExpansion,
+  initializeArchiveProjectCards,
   openProjectModal,
   openProjectFromHash,
   closeProjectModal,

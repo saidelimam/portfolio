@@ -20,50 +20,129 @@ function iconSource(icon) {
 }
 
 /**
- * Render one project card. `index` is the position among visible projects, which
- * is the index the runtime modal reads from the fetched JSON, so the folded
- * cards keep their place in that list.
- * `extraIndex` marks a card that starts folded and staggers its entrance when
- * the remainder is expanded.
+ * Decorative line art for a card's header, varied by discipline. It is drawn with
+ * currentColor so the card's accent token tints it, and kept deliberately quiet
+ * (strokes, no fills) so it reads as texture behind the project's own mark.
  */
-function renderCard(project, index, extraIndex) {
+function projectArtwork(type) {
+  const open =
+    '<svg class="project-art-svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
+
+  if (type === 'dev') {
+    return `${open}
+      <path opacity=".28" d="M0 40H400M0 80H400M0 120H400M0 160H400" />
+      <path opacity=".18" d="M40 0V200M100 0V200M160 0V200M220 0V200M280 0V200M340 0V200" />
+      <path opacity=".85" stroke-width="2.4" d="M154 64 120 100 154 136M246 64 280 100 246 136" />
+      <circle cx="200" cy="100" r="16" opacity=".5" />
+      <circle cx="200" cy="100" r="3.5" fill="currentColor" stroke="none" />
+      <circle cx="120" cy="100" r="2.5" fill="currentColor" stroke="none" />
+      <circle cx="280" cy="100" r="2.5" fill="currentColor" stroke="none" />
+    </svg>`;
+  }
+
+  if (type === 'film') {
+    return `${open}
+      <circle cx="316" cy="66" r="96" opacity=".22" />
+      <circle cx="316" cy="66" r="64" opacity=".35" />
+      <circle cx="316" cy="66" r="32" opacity=".5" />
+      <path opacity=".55" d="M316 20 364 112M264 48 368 84M286 118 346 22" />
+      <path opacity=".3" d="M0 158H400" />
+      <g opacity=".55">
+        <rect x="28" y="170" width="24" height="14" rx="3" />
+        <rect x="68" y="170" width="24" height="14" rx="3" />
+        <rect x="108" y="170" width="24" height="14" rx="3" />
+        <rect x="148" y="170" width="24" height="14" rx="3" />
+      </g>
+    </svg>`;
+  }
+
+  if (type === 'music') {
+    return `${open}
+      <g opacity=".75" stroke-width="7">
+        <path d="M36 132V88" />
+        <path d="M64 144V58" />
+        <path d="M92 124V74" />
+        <path d="M120 150V46" />
+        <path d="M148 116V80" />
+        <path d="M176 138V62" />
+        <path d="M204 108V90" />
+        <path d="M232 148V54" />
+        <path d="M260 120V78" />
+        <path d="M288 142V60" />
+        <path d="M316 112V86" />
+        <path d="M344 134V70" />
+      </g>
+      <path opacity=".25" d="M0 168H400" />
+    </svg>`;
+  }
+
+  if (type === 'community') {
+    return `${open}
+      <path opacity=".4" d="M84 62 182 104 122 158M182 104 302 70M302 70 336 152M336 152 122 158M302 70 122 158" />
+      <circle cx="182" cy="104" r="18" opacity=".5" />
+      <circle cx="84" cy="62" r="7" opacity=".8" />
+      <circle cx="302" cy="70" r="7" opacity=".8" />
+      <circle cx="122" cy="158" r="7" opacity=".8" />
+      <circle cx="336" cy="152" r="7" opacity=".8" />
+      <circle cx="182" cy="104" r="4" fill="currentColor" stroke="none" />
+    </svg>`;
+  }
+
+  return `${open}
+    <path opacity=".3" d="M32 128C96 84 132 148 196 108s108-64 172-20" />
+    <path opacity=".5" d="M32 156C96 112 132 176 196 136s108-64 172-20" />
+    <circle cx="196" cy="108" r="6" fill="currentColor" stroke="none" />
+  </svg>`;
+}
+
+/**
+ * Small brand mark for a card: the project's own icon when it has one, the
+ * discipline glyph otherwise.
+ */
+function projectMark(project) {
+  return project.icon
+    ? `<img src="${sanitizeURL(iconSource(project.icon))}" alt="" class="project-card-icon">`
+    : `<svg class="icon" aria-hidden="true"><use href="#i-${getProjectTypeIcon(project.type)}" /></svg>`;
+}
+
+/**
+ * Shared card shell. `identifier` is either the runtime modal index (home grid)
+ * or the slug (archive page), and `trigger` is the card's activator — a button on
+ * the home grid, a permalink on the archive.
+ */
+function cardHTML(project, { identifier, trigger, extraIndex }) {
   const typeIcon = getProjectTypeIcon(project.type);
-
-  const projectIcon = project.icon
-    ? `<img src="${sanitizeURL(iconSource(project.icon))}" alt="${project.title} icon" class="project-icon">`
-    : `<svg class="icon" aria-hidden="true"><use href="#i-${typeIcon}" /></svg>`;
-
-  // Capitalize project type for tooltip
   const capitalizedType = project.type
     ? project.type.charAt(0).toUpperCase() + project.type.slice(1).toLowerCase()
     : '';
-
   const folded = typeof extraIndex === 'number';
-  // A time token, so the entrance stagger needs no calc()/unit math in CSS.
   const cardAttributes = folded
-    ? `class="project-card project-card-extra" style="--extra-delay:${extraIndex * 70}ms"`
-    : 'class="project-card" data-reveal';
+    ? `class="project-card project-type-${project.type} project-card-extra" style="--extra-delay:${extraIndex * 70}ms"`
+    : `class="project-card project-type-${project.type}" data-reveal`;
+  const firstLink = project.links && project.links.length > 0 ? project.links[0] : null;
 
-  return `                    <li ${cardAttributes} data-project="${index}">
-                      <div class="project-card-overlay"></div>
-                      <div class="project-type-icon project-type-${project.type} tooltip-container">
-                          <svg class="icon" aria-hidden="true"><use href="#i-${typeIcon}" /></svg>
-                          <div class="tooltip tooltip-left" aria-hidden="true">${capitalizedType}</div>
+  return `<li ${cardAttributes} data-project="${identifier}">
+                      <div class="project-card-art" aria-hidden="true">
+                          ${projectArtwork(project.type)}
                       </div>
-                      <div class="project-header">
-                          ${projectIcon}
-                          <h3 class="project-card-title">
-                              <button type="button" class="project-card-trigger" data-project-trigger="${index}" aria-haspopup="dialog">${sanitizeHTML(project.title)}</button>
-                          </h3>
-                      </div>
-                      ${project.date ? `<span class="project-date">${sanitizeHTML(project.date)}</span>` : ''}
-                      <p>${project.description}</p>
-                      <div class="project-links">
-                          ${
-                            project.links && project.links.length > 0
-                              ? `<a href="${sanitizeURL(project.links[0].url)}" target="_blank" class="project-link" rel="noopener noreferrer">${sanitizeHTML(project.links[0].text)}</a>`
-                              : ''
-                          }
+                      <span class="project-card-mark">${projectMark(project)}</span>
+                      <div class="project-card-body">
+                          <div class="project-card-meta">
+                              <span class="project-card-type">
+                                  <svg class="icon" aria-hidden="true"><use href="#i-${typeIcon}" /></svg>${capitalizedType}
+                              </span>
+                              ${project.date ? `<span class="project-card-date">${sanitizeHTML(project.date)}</span>` : ''}
+                          </div>
+                          <h3 class="project-card-title">${trigger}</h3>
+                          <p class="project-card-desc">${project.description}</p>
+                          <div class="project-card-footer">
+                              <span class="project-card-open">View project</span>
+                              ${
+                                firstLink
+                                  ? `<a href="${sanitizeURL(firstLink.url)}" target="_blank" class="project-link project-card-ext" rel="noopener noreferrer">${sanitizeHTML(firstLink.text)}</a>`
+                                  : ''
+                              }
+                          </div>
                       </div>
                   </li>`;
 }
@@ -88,39 +167,11 @@ function projectSlug(project) {
  * on the home page, so it can be opened in a new tab and shared.
  */
 function renderArchiveCard(project) {
-  const typeIcon = getProjectTypeIcon(project.type);
   const slug = projectSlug(project);
-
-  const projectIcon = project.icon
-    ? `<img src="${sanitizeURL(iconSource(project.icon))}" alt="" class="project-icon">`
-    : `<svg class="icon" aria-hidden="true"><use href="#i-${typeIcon}" /></svg>`;
-
-  const capitalizedType = project.type
-    ? project.type.charAt(0).toUpperCase() + project.type.slice(1).toLowerCase()
-    : '';
-
-  return `                    <li class="project-card" data-project="${slug}">
-                      <div class="project-card-overlay"></div>
-                      <div class="project-type-icon project-type-${project.type} tooltip-container">
-                          <svg class="icon" aria-hidden="true"><use href="#i-${typeIcon}" /></svg>
-                          <div class="tooltip tooltip-left" aria-hidden="true">${capitalizedType}</div>
-                      </div>
-                      <div class="project-header">
-                          ${projectIcon}
-                          <h3 class="project-card-title">
-                              <a class="project-card-trigger" href="/#project/${slug}">${sanitizeHTML(project.title)}</a>
-                          </h3>
-                      </div>
-                      ${project.date ? `<span class="project-date">${sanitizeHTML(project.date)}</span>` : ''}
-                      <p>${project.description}</p>
-                      <div class="project-links">
-                          ${
-                            project.links && project.links.length > 0
-                              ? `<a href="${sanitizeURL(project.links[0].url)}" target="_blank" class="project-link" rel="noopener noreferrer">${sanitizeHTML(project.links[0].text)}</a>`
-                              : ''
-                          }
-                      </div>
-                  </li>`;
+  return cardHTML(project, {
+    identifier: slug,
+    trigger: `<a class="project-card-trigger" href="/#project/${slug}">${sanitizeHTML(project.title)}</a>`,
+  });
 }
 
 export default function projectsPlugin() {
@@ -150,11 +201,18 @@ export default function projectsPlugin() {
         const featured = indexed.slice(0, FEATURED_PROJECT_COUNT);
         const remaining = indexed.slice(FEATURED_PROJECT_COUNT);
 
+        const renderHomeCard = (project, index, extraIndex) =>
+          cardHTML(project, {
+            identifier: index,
+            extraIndex,
+            trigger: `<button type="button" class="project-card-trigger" data-project-trigger="${index}" aria-haspopup="dialog">${sanitizeHTML(project.title)}</button>`,
+          });
+
         const featuredHTML = featured
-          .map(({ project, index }) => renderCard(project, index))
+          .map(({ project, index }) => renderHomeCard(project, index))
           .join('\n');
         const remainingHTML = remaining
-          .map(({ project, index }, extraIndex) => renderCard(project, index, extraIndex))
+          .map(({ project, index }, extraIndex) => renderHomeCard(project, index, extraIndex))
           .join('\n');
 
         // The remainder is folded into a max-height panel; the toggle lives

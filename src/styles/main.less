@@ -1061,10 +1061,15 @@ main {
 }
 
 .project-card {
+  --card-accent: @amber;
+  --card-accent-soft: fade(@amber, 10%);
+  --card-accent-line: fade(@amber, 36%);
+  --card-art-glow: fade(@amber, 18%);
+
   position: relative;
-  isolation: isolate;
-  padding: 2rem;
-  border-radius: @border-radius-lg;
+  display: flex;
+  flex-direction: column;
+  border-radius: @border-radius-xl;
   background: @surface-3;
   border: 1px solid @border;
   overflow: hidden;
@@ -1072,195 +1077,297 @@ main {
   font-weight: @font-weight-normal;
   contain: layout style paint;
   container-type: inline-size; // let card internals respond to the card's own width
-  .transition(transform, 0.5s);
+  .transition(transform, 0.45s);
 
-  // Gradient sheen sweeping diagonally on hover
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    opacity: 0;
-    background:
-      radial-gradient(120% 120% at 0% 0%, fade(@teal, 14%), transparent 45%),
-      radial-gradient(120% 120% at 100% 100%, fade(@amber, 16%), transparent 45%);
-    transition: opacity 0.5s @ease-out;
+  &.project-type-dev {
+    --card-accent: @type-dev-color;
+    --card-accent-soft: fade(@type-dev-color, 10%);
+    --card-accent-line: fade(@type-dev-color, 36%);
+    --card-art-glow: fade(@type-dev-color, 20%);
+  }
+  &.project-type-film {
+    --card-accent: @type-film-color;
+    --card-accent-soft: fade(@type-film-color, 10%);
+    --card-accent-line: fade(@type-film-color, 36%);
+    --card-art-glow: fade(@type-film-color, 20%);
+  }
+  &.project-type-music {
+    --card-accent: @type-music-color;
+    --card-accent-soft: fade(@type-music-color, 10%);
+    --card-accent-line: fade(@type-music-color, 36%);
+    --card-art-glow: fade(@type-music-color, 20%);
+  }
+  &.project-type-community {
+    --card-accent: @type-community-color;
+    --card-accent-soft: fade(@type-community-color, 10%);
+    --card-accent-line: fade(@type-community-color, 36%);
+    --card-art-glow: fade(@type-community-color, 20%);
   }
 
-  // Top accent line that grows on hover
-  &::after {
+  // Top accent hairline that draws itself on hover
+  &::before {
     content: '';
     position: absolute;
     top: 0;
     left: 0;
+    z-index: 4;
     height: 2px;
     width: 0;
-    background: @grad-warm-cool;
+    background: var(--card-accent);
     transition: width 0.5s @ease-out;
+    pointer-events: none;
   }
 
-  // Legacy overlay element kept (it exists in markup) but neutralised
-  .project-card-overlay {
-    display: none;
-  }
-
-  &:hover {
-    transform: translateY(-8px);
-    border-color: @border-strong;
-    box-shadow: @shadow-lg;
-    &::before {
-      opacity: 1;
-    }
-    &::after {
-      width: 100%;
-    }
-  }
-
-  .project-type-icon {
-    position: absolute;
-    top: 1.4rem;
-    right: 1.4rem;
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.95rem;
-    color: @text-on-accent;
-    z-index: 3;
-    border: 1px solid fade(@white, 25%);
-    .transition(transform, 0.35s);
-
-    .icon {
-      pointer-events: none;
-    }
-    &.tooltip-container {
-      cursor: pointer;
-    }
-
-    &.project-type-dev {
-      background: @type-dev-color;
-      box-shadow: 0 4px 18px fade(@type-dev-color, 45%);
-    }
-    &.project-type-film {
-      background: @type-film-color;
-      box-shadow: 0 4px 18px fade(@type-film-color, 45%);
-    }
-    &.project-type-music {
-      background: @type-music-color;
-      box-shadow: 0 4px 18px fade(@type-music-color, 45%);
-    }
-    &.project-type-community {
-      background: @type-community-color;
-      box-shadow: 0 4px 18px fade(@type-community-color, 45%);
-    }
-    &:not(.project-type-dev):not(.project-type-film):not(.project-type-music):not(.project-type-community) {
-      background: @amber;
-    }
-
+  @media (hover: hover) {
     &:hover {
-      transform: scale(1.12) rotate(4deg);
-    }
-  }
+      transform: translateY(-8px);
+      border-color: @border-strong;
+      box-shadow: @shadow-lg;
 
-  .project-header {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    margin-bottom: 0.4rem;
-    padding-right: 2.5rem;
-  }
+      &::before {
+        width: 100%;
+      }
 
-  .project-icon {
-    width: 26px;
-    height: 26px;
-    object-fit: contain;
-    flex-shrink: 0;
-    border-radius: 6px;
-  }
+      .project-art-svg {
+        transform: translateY(-6px) scale(1.06);
+        opacity: 0.95;
+      }
 
-  .project-header .icon {
-    width: 26px;
-    height: 26px;
-    .flex-center();
-    font-size: 1rem;
-    color: @teal;
-    flex-shrink: 0;
-  }
+      .project-card-mark {
+        transform: translateY(-3px) rotate(-4deg);
+        box-shadow: @shadow-lg;
+      }
 
-  h3 {
-    margin: 0;
-    font-family: @font-display;
-    font-weight: @font-weight-medium;
-    font-size: 1.45rem;
-    letter-spacing: -0.01em;
-    color: @text-color;
-  }
+      .project-card-open {
+        background: var(--card-accent);
+        border-color: transparent;
+        color: @text-on-accent;
 
-  // The card's accessible activator: a real <button> that visually matches the
-  // title and stretches its hit area over the whole card (so a pointer can open
-  // the modal from anywhere) while keeping proper keyboard/screen-reader support.
-  .project-card-trigger {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-    text-decoration: none;
-    text-align: left;
-    cursor: pointer;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      border-radius: @border-radius-lg;
-    }
-
-    &:focus-visible {
-      outline: none;
-
-      &::after {
-        outline: 2px solid @teal;
-        outline-offset: -3px;
+        &::after {
+          transform: translateX(4px);
+        }
       }
     }
   }
+}
 
-  .project-date {
-    display: block;
-    .kicker();
-    font-size: 0.7rem;
-    letter-spacing: 0.18em;
-    color: @text-dim;
-    margin-bottom: 1rem;
-  }
+// Header band: the discipline's line art, tinted by its accent token.
+.project-card-art {
+  position: relative;
+  height: clamp(130px, 33cqi, 168px);
+  overflow: hidden;
+  background:
+    radial-gradient(130% 150% at 14% 0%, var(--card-art-glow), transparent 62%),
+    linear-gradient(160deg, fade(@white, 5%), transparent 55%), @surface;
+  border-bottom: 1px solid @border-soft;
 
-  p {
-    margin-bottom: 1.4rem;
-    color: @text-light;
-    font-size: 0.97rem;
-    line-height: 1.65;
+  // Let the art fade into the card body instead of ending on a hard edge.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 55%;
+    background: linear-gradient(to bottom, transparent, fade(@surface-3, 92%));
+    pointer-events: none;
   }
 }
 
-// When a single card gets narrow (small phones, full-width column), tighten
-// its internals based on the card's own width rather than the viewport.
-// (Only descendants can query the card's container context — the card itself
-// can't query its own size, so its padding stays as declared above.)
-@container (max-width: 320px) {
-  .project-card h3 {
-    font-size: 1.25rem;
+.project-art-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--card-accent);
+  opacity: 0.55;
+  transition:
+    transform 0.6s @ease-out,
+    opacity 0.6s @ease-out;
+}
+
+// Brand mark floating on the artwork
+.project-card-mark {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.25rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  background: @surface-3;
+  border: 1px solid var(--card-accent-line);
+  box-shadow:
+    @shadow-md,
+    inset 0 1px 0 fade(@white, 8%);
+  color: var(--card-accent);
+  pointer-events: none;
+  transition:
+    transform 0.45s @ease-out,
+    box-shadow 0.45s @ease-out;
+
+  .project-card-icon {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    border-radius: 6px;
   }
-  .project-card p {
+
+  .icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.project-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.5rem 1.5rem 1.4rem;
+}
+
+.project-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-family: @font-ui;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.project-card-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: @font-weight-medium;
+  color: var(--card-accent);
+
+  .icon {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.project-card-date {
+  color: @text-dim;
+  white-space: nowrap;
+}
+
+.project-card-title {
+  margin: 0.15rem 0 0;
+  font-family: @font-display;
+  font-size: clamp(1.35rem, 5cqi, 1.75rem);
+  font-weight: @font-weight-medium;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: @text-color;
+}
+
+// The card's accessible activator: a real <button> (or permalink on the archive)
+// that visually matches the title and stretches its hit area over the whole card
+// (so a pointer can open it from anywhere) while keeping proper keyboard and
+// screen-reader support.
+.project-card-trigger {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: @border-radius-xl;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid @teal;
+      outline-offset: -3px;
+    }
+  }
+}
+
+.project-card-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 0.15rem 0 0;
+  color: @text-light;
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.project-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-top: auto;
+  padding-top: 1.1rem;
+  border-top: 1px solid @border-soft;
+}
+
+// Visual affordance for the stretched trigger; the whole card is the button.
+.project-card-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: @border-radius-full;
+  border: 1px solid var(--card-accent-line);
+  background: var(--card-accent-soft);
+  color: @text-color;
+  font-family: @font-ui;
+  font-size: 0.76rem;
+  font-weight: @font-weight-medium;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition:
+    background 0.3s @ease-out,
+    color 0.3s @ease-out,
+    border-color 0.3s @ease-out;
+
+  &::after {
+    content: '\2192';
+    font-size: 0.95rem;
+    line-height: 1;
+    transition: transform 0.3s @ease-out;
+  }
+}
+
+// When a single card gets narrow (small phones, full-width column), tighten its
+// internals based on the card's own width rather than the viewport.
+@container (max-width: 330px) {
+  .project-card-title {
+    font-size: 1.3rem;
+  }
+  .project-card-desc {
     font-size: 0.92rem;
   }
-  .project-card .project-header {
-    padding-right: 2rem;
+  .project-card-body {
+    padding: 1.35rem 1.25rem 1.25rem;
+  }
+  .project-card-mark {
+    top: 1rem;
+    left: 1rem;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
   }
 }
 
@@ -1453,28 +1560,48 @@ main {
 .project-link {
   position: relative;
   z-index: 3; // Sit above the card trigger's stretched hit area so links stay clickable
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   font-family: @font-ui;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: @font-weight-medium;
   color: @teal-light;
   text-decoration: none;
-  padding: 0.6rem 1.2rem;
+  padding: 0.6rem 1.15rem;
   border-radius: @border-radius-full;
-  border: 1px solid fade(@teal, 40%);
-  background: fade(@teal, 8%);
+  border: 1px solid fade(@teal, 38%);
+  background: fade(@teal, 7%);
   cursor: pointer;
   .transition(all, 0.3s);
+
+  &::after {
+    content: '\2197';
+    font-size: 0.9rem;
+    line-height: 1;
+    transition: transform 0.3s @ease-out;
+  }
 
   &:hover {
     color: @text-on-accent;
     background: @teal;
-    border-color: @teal;
-    transform: translateY(-3px);
+    border-color: transparent;
+    transform: translateY(-2px);
     box-shadow: @glow-teal;
+
+    &::after {
+      transform: translate(2px, -2px);
+    }
   }
   &:focus-visible {
     .focus-ring();
   }
+}
+
+// Secondary link inside a card footer: quieter than the primary pill.
+.project-card-footer .project-link {
+  padding: 0.45rem 0.8rem;
+  font-size: 0.76rem;
 }
 
 // =============================================================
