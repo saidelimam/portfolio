@@ -32,7 +32,12 @@
       }
 
       body {
-        font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-family:
+          'Roboto',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
         line-height: 1.75;
         color: #ece8df;
         min-height: 100vh;
@@ -168,7 +173,9 @@
         font-weight: 600;
         border-radius: 9999px;
         box-shadow: 0 0 44px rgba(240, 163, 94, 0.28);
-        transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
+        transition:
+          transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.4s ease;
       }
 
       .back-link:hover {
@@ -234,7 +241,11 @@
         width: 100%;
         top: 0;
         z-index: 1030;
-        transition: background-color 0.4s ease, backdrop-filter 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
+        transition:
+          background-color 0.4s ease,
+          backdrop-filter 0.4s ease,
+          box-shadow 0.4s ease,
+          border-color 0.4s ease;
       }
 
       header.scrolled {
@@ -320,7 +331,11 @@
         cursor: pointer;
         opacity: 0;
         visibility: hidden;
-        transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease, border-color 0.4s ease;
+        transition:
+          opacity 0.4s ease,
+          transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.4s ease,
+          border-color 0.4s ease;
         z-index: 1030;
         box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
         display: flex;
@@ -336,7 +351,9 @@
       .scroll-to-top:hover {
         background: #1a1e2b;
         transform: translateY(-4px) scale(1.06);
-        box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55), 0 0 44px rgba(240, 163, 94, 0.28);
+        box-shadow:
+          0 26px 60px rgba(0, 0, 0, 0.55),
+          0 0 44px rgba(240, 163, 94, 0.28);
         border-color: rgba(240, 163, 94, 0.6);
         color: #ffc28a;
       }
@@ -384,9 +401,9 @@
 
         <h2>1. Introduction</h2>
         <p>
-          This Privacy Policy describes how Said Elimam ("I", "me", or "my") collects, uses, and protects your information
-          when you visit my portfolio website at <a href="https://www.saidelimam.com">www.saidelimam.com</a> (the
-          "Website").
+          This Privacy Policy describes how Said Elimam ("I", "me", or "my") collects, uses, and protects your
+          information when you visit my portfolio website at
+          <a href="https://www.saidelimam.com">www.saidelimam.com</a> (the "Website").
         </p>
 
         <h2>2. Information I Collect</h2>
@@ -461,14 +478,14 @@
 
         <h2>10. Children's Privacy</h2>
         <p>
-          This website is not intended for children under 13 years of age. I do not knowingly collect personal information
-          from children under 13.
+          This website is not intended for children under 13 years of age. I do not knowingly collect personal
+          information from children under 13.
         </p>
 
         <h2>11. Changes to This Privacy Policy</h2>
         <p>
-          I may update this Privacy Policy from time to time. I will notify you of any changes by posting the new Privacy
-          Policy on this page and updating the "Last updated" date.
+          I may update this Privacy Policy from time to time. I will notify you of any changes by posting the new
+          Privacy Policy on this page and updating the "Last updated" date.
         </p>
 
         <h2>12. Contact Information</h2>
@@ -499,8 +516,8 @@
 
         <p>
           <em
-            >This Privacy Policy is effective as of the date listed above and will remain in effect except with respect to
-            any changes in its provisions in the future.</em
+            >This Privacy Policy is effective as of the date listed above and will remain in effect except with respect
+            to any changes in its provisions in the future.</em
           >
         </p>
       </div>
@@ -508,10 +525,7 @@
 
     <footer role="contentinfo">
       <div class="container">
-        <p>
-          &copy; <span data-current-year>2026</span> - Said Elimam | <a href="/privacy">Privacy Policy</a> |
-          <a href="https://github.com/saidelimam/portfolio" target="_blank" rel="noopener noreferrer">View on GitHub</a>
-        </p>
+        <p>&copy; <span data-current-year>2026</span> - Said Elimam | <a href="/privacy">Privacy Policy</a></p>
       </div>
     </footer>
 
@@ -522,10 +536,10 @@
 
     <!-- Scroll to Top Button Script -->
     <script>
-      (function() {
+      (function () {
         const scrollButton = document.querySelector('.scroll-to-top');
         if (!scrollButton) return;
-        
+
         function toggleScrollButton() {
           if (window.pageYOffset > 300) {
             scrollButton.classList.add('visible');
@@ -534,18 +548,18 @@
             scrollButton.classList.remove('visible');
           }
         }
-        
-        scrollButton.addEventListener('click', function() {
+
+        scrollButton.addEventListener('click', function () {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
-        
+
         window.addEventListener('scroll', toggleScrollButton);
         toggleScrollButton();
-        
+
         // Header scroll effect
         const header = document.querySelector('header');
         if (header) {
-          window.addEventListener('scroll', function() {
+          window.addEventListener('scroll', function () {
             if (window.pageYOffset > 50) {
               header.classList.add('scrolled');
             } else {

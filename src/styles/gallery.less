@@ -29,79 +29,208 @@
   }
 
   .gallery-button {
+    // Per-card accent as an RGB triple so translucent washes can be mixed
+    // with rgba() while `currentColor` still tints the artwork and emblem.
+    --accent-rgb: 70, 211, 192;
     position: relative;
     isolation: isolate;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    min-height: 230px;
-    padding: 1.8rem;
-    border: 1px solid @border;
+    justify-content: flex-start;
+    min-height: 252px;
+    padding: 1.55rem;
+    border: 1px solid rgba(var(--accent-rgb), 0.26);
     border-radius: @border-radius-lg;
-    background: @surface-3;
-    text-decoration: none;
+    background:
+      linear-gradient(to top, rgba(5, 6, 8, 0.9) 0%, rgba(5, 6, 8, 0.35) 30%, transparent 58%),
+      radial-gradient(120% 110% at 86% 4%, rgba(var(--accent-rgb), 0.22), transparent 58%),
+      radial-gradient(90% 90% at 4% 100%, rgba(var(--accent-rgb), 0.12), transparent 68%),
+      linear-gradient(165deg, lighten(@surface-3, 4%) 0%, @surface 78%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 14px 30px rgba(0, 0, 0, 0.34);
     color: @text-color;
+    text-decoration: none;
     user-select: none;
-    .transition(transform, 0.5s);
+    transition:
+      transform 0.5s @ease-out,
+      border-color 0.4s @ease-out,
+      box-shadow 0.4s @ease-out;
 
-    // Color wash bloom (per category color via currentColor)
+    // Accent bloom sitting behind the artwork.
     &::before {
       content: '';
       position: absolute;
       inset: 0;
       z-index: -1;
-      opacity: 0.12;
-      background: radial-gradient(120% 90% at 100% 0%, currentColor, transparent 60%);
-      .transition(opacity, 0.5s);
+      opacity: 0.45;
+      background: radial-gradient(62% 58% at 78% 26%, rgba(var(--accent-rgb), 0.4), transparent 66%);
+      transition: opacity 0.5s @ease-out;
     }
-    // Top accent bar
-    &::after {
-      content: '';
+
+    // Oversized decorative artwork, tinted by the card accent.
+    .gallery-art {
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: currentColor;
-      transform: scaleX(0);
-      transform-origin: left;
-      .transition(transform, 0.5s);
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      opacity: 0.55;
+      pointer-events: none;
+      transform-origin: 82% 72%;
+      transition:
+        opacity 0.5s @ease-out,
+        transform 0.7s @ease-out;
     }
 
+    // Signature glyph in a tinted, hairline chip.
     .emblem-svg {
-      width: 2.6rem;
-      height: 2.6rem;
-      .transition(transform, 0.45s);
+      width: 3.6rem;
+      height: 3.6rem;
+      padding: 0.7rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.36);
+      border-radius: 14px;
+      background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.05));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 8px 20px rgba(0, 0, 0, 0.32);
+      transition:
+        transform 0.45s @ease-out,
+        border-color 0.45s @ease-out;
     }
 
-    span {
+    .gallery-tag {
+      position: absolute;
+      top: 1.6rem;
+      right: 1.5rem;
+      .kicker();
+      font-size: 0.62rem;
+      letter-spacing: 0.26em;
+      color: rgba(var(--accent-rgb), 0.92);
+    }
+
+    .gallery-foot {
+      margin-top: auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.9rem;
+      width: 100%;
+    }
+
+    .gallery-label {
+      min-width: 0;
+      padding-top: 1.2rem;
       font-family: @font-display;
       font-weight: @font-weight-medium;
-      font-size: 1.5rem;
+      font-size: 1.4rem;
+      line-height: 1.15;
       letter-spacing: -0.01em;
       color: @text-color;
     }
 
-    &:hover {
-      transform: translateY(-8px);
-      border-color: currentColor;
-      &::before { opacity: 0.22; }
-      &::after { transform: scaleX(1); }
-      .emblem-svg { transform: translateY(-4px) scale(1.08); }
+    // Circular "open" affordance, inline SVG so it scales with the card.
+    .gallery-arrow {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(var(--accent-rgb), 0.42);
+      border-radius: 50%;
+      background: rgba(var(--accent-rgb), 0.12);
+      color: rgba(var(--accent-rgb), 0.95);
+      transition:
+        transform 0.4s @ease-out,
+        border-color 0.4s @ease-out,
+        background-color 0.4s @ease-out;
+
+      svg {
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
     }
-    &:focus-visible { .focus-ring(); }
+
+    &:hover,
+    &:focus-visible {
+      transform: translateY(-6px);
+      border-color: rgba(var(--accent-rgb), 0.6);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 22px 44px rgba(0, 0, 0, 0.45),
+        0 0 40px rgba(var(--accent-rgb), 0.16);
+      &::before {
+        opacity: 0.72;
+      }
+      .gallery-arrow {
+        border-color: rgba(var(--accent-rgb), 0.8);
+        background-color: rgba(var(--accent-rgb), 0.26);
+        transform: translate(2px, -2px);
+      }
+      .gallery-art {
+        opacity: 0.9;
+        transform: scale(1.07);
+      }
+      .emblem-svg {
+        transform: translateY(-3px);
+        border-color: rgba(var(--accent-rgb), 0.6);
+      }
+    }
+    &:focus-visible {
+      .focus-ring();
+    }
 
     // The emblem plays its signature loop only while hovered / focused.
     &:hover .emblem-svg *,
-    &:focus-visible .emblem-svg * { animation-play-state: running; }
+    &:focus-visible .emblem-svg * {
+      animation-play-state: running;
+    }
 
-    &.gallery-photography { color: @gallery-photo-color; }
-    &.gallery-videography { color: @gallery-video-color; }
-    &.gallery-discography { color: @gallery-disco-color; }
-    &.gallery-dev { color: @gallery-dev-color; }
+    @media (max-width: @breakpoint-md) {
+      min-height: 214px;
+      padding: 1.3rem;
+
+      .emblem-svg {
+        width: 3.4rem;
+        height: 3.4rem;
+        padding: 0.66rem;
+      }
+      .gallery-tag {
+        top: 1.4rem;
+        right: 1.25rem;
+      }
+      .gallery-label {
+        font-size: 1.35rem;
+      }
+      .gallery-arrow {
+        width: 34px;
+        height: 34px;
+      }
+    }
+
+    &.gallery-photography {
+      color: @gallery-photo-color;
+      --accent-rgb: 94, 168, 255;
+    }
+    &.gallery-videography {
+      color: @gallery-video-color;
+      --accent-rgb: 255, 107, 94;
+    }
+    &.gallery-discography {
+      color: @gallery-disco-color;
+      --accent-rgb: 245, 180, 84;
+    }
+    &.gallery-dev {
+      color: @gallery-dev-color;
+      --accent-rgb: 52, 211, 153;
+    }
   }
 }
 
@@ -136,7 +265,8 @@
     color: @teal;
     margin-bottom: 1rem;
 
-    &::before, &::after {
+    &::before,
+    &::after {
       content: '';
       width: 26px;
       height: 1px;
@@ -163,9 +293,16 @@
   column-count: 4;
   column-gap: 14px;
 
-  @media (max-width: @breakpoint-lg) { column-count: 3; }
-  @media (max-width: @breakpoint-md) { column-count: 2; column-gap: 10px; }
-  @media (max-width: @breakpoint-sm) { column-count: 1; }
+  @media (max-width: @breakpoint-lg) {
+    column-count: 3;
+  }
+  @media (max-width: @breakpoint-md) {
+    column-count: 2;
+    column-gap: 10px;
+  }
+  @media (max-width: @breakpoint-sm) {
+    column-count: 1;
+  }
 
   .photo-item {
     position: relative;
@@ -178,7 +315,9 @@
     border: 1px solid @border-soft;
     .transition(transform, 0.5s);
 
-    @media (max-width: @breakpoint-md) { margin-bottom: 10px; }
+    @media (max-width: @breakpoint-md) {
+      margin-bottom: 10px;
+    }
 
     img {
       width: 100%;
@@ -207,10 +346,16 @@
       transform: translateY(-3px);
       border-color: fade(@teal, 40%);
       box-shadow: @shadow-md;
-      img { transform: scale(1.06); }
-      &::after { opacity: 1; }
+      img {
+        transform: scale(1.06);
+      }
+      &::after {
+        opacity: 1;
+      }
     }
-    &:focus-visible { .focus-ring(); }
+    &:focus-visible {
+      .focus-ring();
+    }
   }
 }
 
@@ -227,7 +372,10 @@
   .transition(all, 0.35s);
   will-change: opacity;
 
-  &.active { opacity: 1; visibility: visible; }
+  &.active {
+    opacity: 1;
+    visibility: visible;
+  }
 
   .image-modal-backdrop {
     position: absolute;
@@ -257,7 +405,9 @@
       transform: translate(-50%, -50%);
       z-index: 2;
       .flex-center();
-      transition: opacity 0.3s ease, visibility 0.3s ease;
+      transition:
+        opacity 0.3s ease,
+        visibility 0.3s ease;
 
       .loading-spinner {
         width: 56px;
@@ -288,10 +438,18 @@
       user-select: none;
       -webkit-user-drag: none;
 
-      &.slide-out-left { animation: slideOutLeft 0.2s ease-out forwards; }
-      &.slide-out-right { animation: slideOutRight 0.2s ease-out forwards; }
-      &.slide-in-left { animation: slideInLeft 0.2s ease-out forwards; }
-      &.slide-in-right { animation: slideInRight 0.2s ease-out forwards; }
+      &.slide-out-left {
+        animation: slideOutLeft 0.2s ease-out forwards;
+      }
+      &.slide-out-right {
+        animation: slideOutRight 0.2s ease-out forwards;
+      }
+      &.slide-in-left {
+        animation: slideInLeft 0.2s ease-out forwards;
+      }
+      &.slide-in-right {
+        animation: slideInRight 0.2s ease-out forwards;
+      }
     }
   }
 
@@ -316,7 +474,9 @@
       color: @amber;
     }
 
-    &:focus-visible { .focus-ring(); }
+    &:focus-visible {
+      .focus-ring();
+    }
   }
 
   .image-modal-close {
@@ -336,10 +496,16 @@
     border-radius: 50%;
     font-size: 1.2rem;
 
-    &.image-modal-prev { left: clamp(0.75rem, 2.5vw, 2rem); }
-    &.image-modal-next { right: clamp(0.75rem, 2.5vw, 2rem); }
+    &.image-modal-prev {
+      left: clamp(0.75rem, 2.5vw, 2rem);
+    }
+    &.image-modal-next {
+      right: clamp(0.75rem, 2.5vw, 2rem);
+    }
 
-    &:hover { transform: translateY(-50%) scale(1.08); }
+    &:hover {
+      transform: translateY(-50%) scale(1.08);
+    }
   }
 
   @media (max-width: 600px) {
@@ -359,10 +525,46 @@
   }
 }
 
-@keyframes slideOutLeft { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(-100px); } }
-@keyframes slideOutRight { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100px); } }
-@keyframes slideInLeft { from { opacity: 0; transform: translateX(-100px); } to { opacity: 1; transform: translateX(0); } }
-@keyframes slideInRight { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideOutLeft {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-100px);
+  }
+}
+@keyframes slideOutRight {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100px);
+  }
+}
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-100px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(100px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
 
 // -------------------------------------------------------------
 //  Videography — filters
@@ -388,7 +590,9 @@
     background: @surface;
   }
 
-  &:hover { border-color: @border-strong; }
+  &:hover {
+    border-color: @border-strong;
+  }
 }
 
 .filter-section-header {
@@ -403,10 +607,18 @@
   color: @text-color;
   .transition(background, 0.3s);
 
-  &:hover { background: fade(@white, 3%); }
-  &:focus-visible { .focus-ring(); outline-offset: -2px; }
+  &:hover {
+    background: fade(@white, 3%);
+  }
+  &:focus-visible {
+    .focus-ring();
+    outline-offset: -2px;
+  }
 
-  .icon:first-child { font-size: 1.1rem; color: @amber; }
+  .icon:first-child {
+    font-size: 1.1rem;
+    color: @amber;
+  }
 
   .filter-section-title {
     flex: 1;
@@ -423,7 +635,9 @@
     .transition(transform, 0.3s);
   }
 
-  &[aria-expanded='true'] .filter-toggle-icon { transform: rotate(180deg); }
+  &[aria-expanded='true'] .filter-toggle-icon {
+    transform: rotate(180deg);
+  }
 }
 
 .filter-active-badge {
@@ -442,7 +656,9 @@
   line-height: 1;
   box-shadow: 0 2px 12px fade(@amber, 35%);
 
-  &[hidden] { display: none; }
+  &[hidden] {
+    display: none;
+  }
 }
 
 .filter-content {
@@ -453,7 +669,10 @@
   height: 0;
   overflow: hidden;
   opacity: 0;
-  transition: height 0.45s @ease-out, opacity 0.3s ease, padding 0.3s ease;
+  transition:
+    height 0.45s @ease-out,
+    opacity 0.3s ease,
+    padding 0.3s ease;
   padding: 0 1.6rem;
 
   &[aria-hidden='false'] {
@@ -477,7 +696,10 @@
   .kicker();
   font-size: 0.72rem;
 
-  .icon { font-size: 0.8rem; opacity: 0.8; }
+  .icon {
+    font-size: 0.8rem;
+    opacity: 0.8;
+  }
 }
 
 .video-filters {
@@ -502,13 +724,19 @@
   white-space: nowrap;
   .transition(all, 0.3s);
 
-  .icon { font-size: 0.8rem; opacity: 0.9; .transition(transform, 0.3s); }
+  .icon {
+    font-size: 0.8rem;
+    opacity: 0.9;
+    .transition(transform, 0.3s);
+  }
 
   &:hover {
     color: @text-color;
     border-color: fade(@teal, 50%);
     transform: translateY(-2px);
-    .icon { transform: scale(1.1); }
+    .icon {
+      transform: scale(1.1);
+    }
   }
 
   &.active,
@@ -519,8 +747,12 @@
     box-shadow: @glow-amber;
   }
 
-  &:focus-visible { .focus-ring(); }
-  &:active { transform: translateY(0); }
+  &:focus-visible {
+    .focus-ring();
+  }
+  &:active {
+    transform: translateY(0);
+  }
 
   @media (max-width: @breakpoint-md) {
     font-size: 0.82rem;
@@ -544,18 +776,28 @@
   cursor: pointer;
   .transition(all, 0.3s);
 
-  &:hover { color: @text-color; border-color: @border-strong; background: fade(@white, 3%); }
-  &:focus-visible { .focus-ring(); }
+  &:hover {
+    color: @text-color;
+    border-color: @border-strong;
+    background: fade(@white, 3%);
+  }
+  &:focus-visible {
+    .focus-ring();
+  }
 }
 
 // -------------------------------------------------------------
 //  Videography — grid
 // -------------------------------------------------------------
-.videography-container { margin: 0 auto; }
+.videography-container {
+  margin: 0 auto;
+}
 
 .video-type-section {
   margin-bottom: 3.5rem;
-  &:last-child { margin-bottom: 0; }
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .video-type-heading {
@@ -584,8 +826,12 @@
   grid-template-columns: 1fr;
   gap: 1.6rem;
 
-  @media (min-width: 768px) { grid-template-columns: repeat(2, 1fr); }
-  @media (min-width: 1400px) { grid-template-columns: repeat(3, 1fr); }
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 1400px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
 
   .video-item {
     position: relative;
@@ -657,19 +903,27 @@
     }
 
     &:hover {
-      img { transform: scale(1.05); }
-      &::before { opacity: 0.5; }
+      img {
+        transform: scale(1.05);
+      }
+      &::before {
+        opacity: 0.5;
+      }
       .play-button {
         background: @grad-warm-cool;
         border-color: transparent;
         transform: scale(1.08);
         box-shadow: @glow-amber;
-        .icon { color: @text-on-accent; }
+        .icon {
+          color: @text-on-accent;
+        }
       }
     }
   }
 
-  iframe { border-radius: @border-radius-md; }
+  iframe {
+    border-radius: @border-radius-md;
+  }
 
   .iframe-loading {
     position: absolute;
@@ -713,7 +967,9 @@
     &:hover {
       transform: translateY(-5px);
       border-color: fade(@gallery-disco-color, 45%);
-      box-shadow: @shadow-lg, 0 0 44px fade(@gallery-disco-color, 20%);
+      box-shadow:
+        @shadow-lg,
+        0 0 44px fade(@gallery-disco-color, 20%);
     }
   }
 
@@ -793,7 +1049,10 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .e-rim { opacity: 0.4; stroke-width: 1.4; }
+  .e-rim {
+    opacity: 0.4;
+    stroke-width: 1.4;
+  }
 }
 
 // Aperture (photography): nested groups so the spin and the open/close
@@ -803,8 +1062,12 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-.ap-spin { animation: apertureSpin 26s linear infinite paused; }
-.ap-breathe { animation: apertureBreathe 5.5s @ease-in-out infinite paused; }
+.ap-spin {
+  animation: apertureSpin 26s linear infinite paused;
+}
+.ap-breathe {
+  animation: apertureBreathe 5.5s @ease-in-out infinite paused;
+}
 
 // Clapperboard (videography): arm hinged at its bottom-left corner.
 .cl-arm {
@@ -822,42 +1085,97 @@
   transform-origin: center bottom;
   animation: equalize 1.1s @ease-in-out infinite paused;
 }
-.emblem-eq .eq-bar-1 { animation-duration: 1.2s; animation-delay: -0.2s; }
-.emblem-eq .eq-bar-2 { animation-duration: 0.9s; animation-delay: -0.7s; }
-.emblem-eq .eq-bar-3 { animation-duration: 1.5s; animation-delay: -1.1s; }
-.emblem-eq .eq-bar-4 { animation-duration: 0.8s; animation-delay: -0.5s; }
-.emblem-eq .eq-bar-5 { animation-duration: 1.3s; animation-delay: -0.9s; }
+.emblem-eq .eq-bar-1 {
+  animation-duration: 1.2s;
+  animation-delay: -0.2s;
+}
+.emblem-eq .eq-bar-2 {
+  animation-duration: 0.9s;
+  animation-delay: -0.7s;
+}
+.emblem-eq .eq-bar-3 {
+  animation-duration: 1.5s;
+  animation-delay: -1.1s;
+}
+.emblem-eq .eq-bar-4 {
+  animation-duration: 0.8s;
+  animation-delay: -0.5s;
+}
+.emblem-eq .eq-bar-5 {
+  animation-duration: 1.3s;
+  animation-delay: -0.9s;
+}
 
 // Code brackets (software): the < and > spread apart and back.
-.emblem-code .cd-left { animation: codeSpreadL 1.2s @ease-in-out infinite paused; }
-.emblem-code .cd-right { animation: codeSpreadR 1.2s @ease-in-out infinite paused; }
+.emblem-code .cd-left {
+  animation: codeSpreadL 1.2s @ease-in-out infinite paused;
+}
+.emblem-code .cd-right {
+  animation: codeSpreadR 1.2s @ease-in-out infinite paused;
+}
 
 @keyframes apertureSpin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 @keyframes apertureBreathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(0.82); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.82);
+  }
 }
 @keyframes clapper {
-  0%, 8%    { transform: rotate(0deg); }    // shut
-  20%       { transform: rotate(-28deg); }  // swing open
-  64%       { transform: rotate(-28deg); }  // hold open
-  76%       { transform: rotate(0deg); }    // clap shut
-  81%       { transform: rotate(-6deg); }   // rebound
-  86%, 100% { transform: rotate(0deg); }    // settle shut
+  0%,
+  8% {
+    transform: rotate(0deg);
+  } // shut
+  20% {
+    transform: rotate(-28deg);
+  } // swing open
+  64% {
+    transform: rotate(-28deg);
+  } // hold open
+  76% {
+    transform: rotate(0deg);
+  } // clap shut
+  81% {
+    transform: rotate(-6deg);
+  } // rebound
+  86%,
+  100% {
+    transform: rotate(0deg);
+  } // settle shut
 }
 @keyframes equalize {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(0.32); }
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.32);
+  }
 }
 @keyframes codeSpreadL {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(-2.5px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-2.5px);
+  }
 }
 @keyframes codeSpreadR {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(2.5px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(2.5px);
+  }
 }
 
 // ---- Gallery-page badge: circular chip that animates continuously ----
@@ -893,9 +1211,17 @@
     height: 56%;
   }
   // On the gallery pages the badge glyphs run on their own.
-  .emblem-svg * { animation-play-state: running; }
+  .emblem-svg * {
+    animation-play-state: running;
+  }
 }
 
-.gallery-emblem--photo { --emblem: @gallery-photo-color; }
-.gallery-emblem--video { --emblem: @gallery-video-color; }
-.gallery-emblem--disco { --emblem: @gallery-disco-color; }
+.gallery-emblem--photo {
+  --emblem: @gallery-photo-color;
+}
+.gallery-emblem--video {
+  --emblem: @gallery-video-color;
+}
+.gallery-emblem--disco {
+  --emblem: @gallery-disco-color;
+}
