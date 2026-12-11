@@ -1,45 +1,7 @@
 import { readFileSync, readdirSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { sanitizeURL, sanitizeHTML } from '../utils/sanitize.js';
-
-/**
- * Read a JPEG's pixel dimensions from its SOF marker without decoding it, so
- * gallery thumbnails can carry `width`/`height` and reserve their space before
- * the lazy image arrives (no reflow taller than the viewport).
- * @param {string} filePath - Absolute path to a JPEG
- * @returns {{width: number, height: number}|null}
- */
-function readJpegSize(filePath) {
-  try {
-    const buffer = readFileSync(filePath);
-    if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) return null;
-
-    let offset = 2;
-    while (offset + 9 <= buffer.length) {
-      if (buffer[offset] !== 0xff) {
-        offset += 1;
-        continue;
-      }
-
-      const marker = buffer[offset + 1];
-      // SOF0–SOF15, skipping DHT (0xC4), JPG (0xC8) and DAC (0xCC)
-      const isStartOfFrame =
-        marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
-
-      if (isStartOfFrame) {
-        return {
-          height: buffer.readUInt16BE(offset + 5),
-          width: buffer.readUInt16BE(offset + 7),
-        };
-      }
-
-      offset += 2 + buffer.readUInt16BE(offset + 2);
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
+import { readImageSize } from '../utils/image-size.js';
 
 /**
  * Generic gallery plugin for photography, videography, and discography
@@ -141,11 +103,9 @@ export default function galleryPlugin() {
               const gallerySrc = `/img/photography/${galleryImage}`;
               const lightboxSrc = `/img/photography/${lightboxImage}`;
 
-              // Reserve the thumbnail's aspect ratio. Non-JPEG sources (a couple
-              // of WebP thumbs) simply render without explicit dimensions.
-              const size = /\.jpe?g$/i.test(galleryImage)
-                ? readJpegSize(resolve(photoDir, galleryImage))
-                : null;
+              // Reserve the thumbnail's aspect ratio (JPEG, PNG and WebP alike),
+              // so a lazy tile never reflows the mosaic when it arrives.
+              const size = readImageSize(resolve(photoDir, galleryImage));
               const sizeAttrs = size ? ` width="${size.width}" height="${size.height}"` : '';
 
               let itemHTML = template

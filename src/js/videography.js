@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
 /**
  * Initialize the video gallery
  */
-function initializeVideoGallery() {
+export function initializeVideoGallery() {
   const videoItems = document.querySelectorAll('.video-item');
 
   videoItems.forEach((item) => {
@@ -66,7 +66,7 @@ function initializeVideoGallery() {
     cover.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
         e.preventDefault();
-        handleClick();
+        loadVideo(item);
       }
     });
   });
@@ -114,6 +114,10 @@ function loadVideo(videoItem) {
   // Set as current playing video
   currentPlayingVideo = videoItem;
 
+  // Hiding the cover would drop keyboard focus to the page body; remember it so
+  // focus can move into the player instead.
+  const coverHadFocus = document.activeElement === cover;
+
   // Hide cover and play button
   cover.style.display = 'none';
   playButton.style.display = 'none';
@@ -151,6 +155,7 @@ function loadVideo(videoItem) {
 
   // Append iframe to video item
   videoItem.appendChild(iframe);
+  if (coverHadFocus) iframe.focus({ preventScroll: true });
 
   // Hide spinner when iframe loads
   iframe.addEventListener('load', () => {

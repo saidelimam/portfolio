@@ -31,12 +31,17 @@ const ANIMATION_PAUSE_SCROLL_THRESHOLD = 500; // Pause animations when scrolling
 let bgAnimation = null;
 
 // Wait for DOM to be fully loaded
-document.addEventListener('DOMContentLoaded', async function () {
+document.addEventListener('DOMContentLoaded', function () {
   // Mark body as loaded to show content after CSS is ready
   document.body.classList.add('loaded');
 
   // Performance and browser detection
   initializePerformanceOptimizations();
+
+  // Reveal sections on scroll (IntersectionObserver based). This runs first and
+  // does not wait for the project data: nothing on screen depends on it, and
+  // holding the reveal back made the whole page wait on a network round trip.
+  initializeScrollReveal();
 
   initializeSmoothScrolling();
   initializeHeaderScrollEffect();
@@ -44,28 +49,22 @@ document.addEventListener('DOMContentLoaded', async function () {
   initializePageLoadingSpinner();
   initializeBackgroundAnimations();
 
-  // Initialize projects module using imported functions
-  try {
-    // Load project data from JSON
-    await loadProjectsData();
-    // Initialize project cards after data is loaded
-    initializeProjectCards();
-    // Wire the toggle that unfolds the projects beyond the featured six
-    initializeProjectsExpansion();
-    // Restore a shared permalink (#project/<slug>) straight into its modal
-    openProjectFromHash();
-  } catch (error) {
-    console.error('Error initializing projects:', error);
-  }
+  // The cards are rendered at build time, so they are wired straight away; the
+  // JSON behind their modals loads in the background and a click that lands
+  // first simply waits for it.
+  initializeProjectCards();
+  // Wire the toggle that unfolds the projects beyond the featured six
+  initializeProjectsExpansion();
+  // Restore a shared permalink (#project/<slug>) straight into its modal
+  loadProjectsData()
+    .then(() => openProjectFromHash())
+    .catch((error) => console.error('Error initializing projects:', error));
 
   // Initialize home-specific features
   initializeAboutReadMore();
   initializePortraitFallback();
   // Touch devices: tap the portrait to enlarge it over a blurred page
   initializePortraitZoom();
-
-  // Reveal sections on scroll (IntersectionObserver based)
-  initializeScrollReveal();
 });
 
 /**
@@ -74,6 +73,12 @@ document.addEventListener('DOMContentLoaded', async function () {
 export function initializeAboutReadMore() {
   const readMoreLink = document.querySelector('.about-read-more');
   if (!readMoreLink) return;
+
+  const container = readMoreLink.closest('.about-description-container');
+  const full = container && container.querySelector('.about-description-full');
+  if (full && !full.id) full.id = 'about-description-full';
+  if (full) readMoreLink.setAttribute('aria-controls', full.id);
+  readMoreLink.setAttribute('aria-expanded', 'false');
 
   readMoreLink.addEventListener('click', function (e) {
     e.preventDefault();
@@ -90,12 +95,14 @@ export function initializeAboutReadMore() {
         full.style.display = 'none';
         this.textContent = 'Read more';
         this.setAttribute('aria-label', 'Read more about me');
+        this.setAttribute('aria-expanded', 'false');
       } else {
         // Expand
         truncated.style.display = 'none';
         full.style.display = 'inline';
         this.textContent = 'Read less';
         this.setAttribute('aria-label', 'Read less about me');
+        this.setAttribute('aria-expanded', 'true');
       }
     }
   });
@@ -142,30 +149,30 @@ function initializeBackgroundAnimations() {
   }
 
   const startCanvas = () => {
+    const hero = document.querySelector('.hero');
+
     // Initialize the new canvas-based background animation
     bgAnimation = new BackgroundAnimation('background-canvas');
-    bgAnimation.start();
 
-    const scrollHandler = createScrollHandler(() => {
-      const scrollY = window.scrollY;
-      const shouldPause = scrollY > ANIMATION_PAUSE_SCROLL_THRESHOLD;
-
-      // Add/remove class to body to pause all animations via CSS:
-      // - Body gradient animation (gradientShift)
-      if (shouldPause) {
-        if (!document.body.classList.contains('animations-paused')) {
-          document.body.classList.add('animations-paused');
-          if (bgAnimation) bgAnimation.stop();
-        }
-      } else {
-        if (document.body.classList.contains('animations-paused')) {
-          document.body.classList.remove('animations-paused');
-          if (bgAnimation) bgAnimation.start();
-        }
-      }
-    });
-
-    window.addEventListener('scroll', scrollHandler, { passive: true });
+    // Run the animation only while the hero is on screen. Watching the hero
+    // itself (rather than a fixed scroll offset) keeps it moving for as long
+    // as any of it is visible, however tall the window.
+    if (hero && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) bgAnimation.start();
+          else bgAnimation.stop();
+        });
+      });
+      observer.observe(hero);
+    } else {
+      bgAnimation.start();
+      const scrollHandler = createScrollHandler(() => {
+        if (window.scrollY > ANIMATION_PAUSE_SCROLL_THRESHOLD) bgAnimation.stop();
+        else bgAnimation.start();
+      });
+      window.addEventListener('scroll', scrollHandler, { passive: true });
+    }
   };
 
   // Let the hero paint first: a full-screen canvas that repaints every frame

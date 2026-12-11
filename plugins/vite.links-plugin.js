@@ -47,9 +47,18 @@ export default function linksPlugin(options = {}) {
             const url = sanitizeURL(link.url);
             const label = sanitizeHTML(link.label);
             const icon = sanitizeHTML(link.icon);
+            // The visible label is short ("Follow me") and leans on the icon to
+            // say where it goes; the accessible name spells the platform out
+            // for screen-reader users, who never see that icon.
+            const platform = String(link.platform || '').trim();
+            const ariaLabel =
+              platform && !String(link.label).toLowerCase().includes(platform.toLowerCase())
+                ? sanitizeHTML(`${link.label} on ${platform}`)
+                : label;
 
             return template
               .replace(/{{URL}}/g, url)
+              .replace(/{{ARIA_LABEL}}/g, ariaLabel)
               .replace(/{{LABEL}}/g, label)
               .replace(/{{ICON}}/g, icon);
           })

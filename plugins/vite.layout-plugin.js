@@ -18,131 +18,143 @@ export default function layoutPlugin(options = {}) {
     name: 'layout-merge',
     enforce: 'pre', // Run before other plugins
     transformIndexHtml(html, context) {
-        try {
-          const layoutPath = getLayoutPath();
+      try {
+        const layoutPath = getLayoutPath();
 
-          if (!existsSync(layoutPath)) {
-            console.warn('Layout HTML not found at:', layoutPath);
-            return html;
-          }
-
-          const layoutHTML = readFileSync(layoutPath, 'utf-8');
-
-          // Extract head and body content from layout
-          const layoutHeadMatch = layoutHTML.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
-          const layoutBodyMatch = layoutHTML.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-
-          if (!layoutHeadMatch || !layoutBodyMatch) {
-            console.warn('Could not parse layout.html structure');
-            return html;
-          }
-
-          const layoutHeadContent = layoutHeadMatch[1];
-          const layoutBodyContent = layoutBodyMatch[1];
-
-          // Extract head and body content from page HTML
-          const pageHeadMatch = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
-          const pageBodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-
-          if (!pageHeadMatch || !pageBodyMatch) {
-            console.warn('Could not parse page HTML structure');
-            return html;
-          }
-
-          const pageHeadContent = pageHeadMatch[1];
-          const pageBodyContent = pageBodyMatch[1];
-
-          // Extract scripts from page body
-          const pageBodyScripts = [];
-          const allBodyScriptsMatch = pageBodyContent.match(/<script[^>]*>[\s\S]*?<\/script>/gi);
-          if (allBodyScriptsMatch) {
-            pageBodyScripts.push(...allBodyScriptsMatch);
-          }
-
-          // Merge head tags: add layout tags that don't exist in page
-          const mergedHead = mergeHeadTags(layoutHeadContent, pageHeadContent);
-          
-          // Extract scripts from page head
-          const pageHeadScripts = [];
-          const allHeadScriptsMatch = pageHeadContent.match(/<script[^>]*>[\s\S]*?<\/script>/gi);
-          if (allHeadScriptsMatch) {
-            pageHeadScripts.push(...allHeadScriptsMatch);
-          }
-
-          // Merge body content: replace placeholders in layout with page content
-          let mergedBody = layoutBodyContent;
-          
-          // NOTE: We no longer inject a main.js script tag here
-          // Each page-specific script (home.js, photography.js, videography.js, discography.js)
-          // imports what it needs from core.js internally
-          // Vite handles bundling, minification, and hashing automatically in production
-          
-          // Combine all scripts (from head and body), remove duplicates
-          const allScripts = [...new Set([...pageHeadScripts, ...pageBodyScripts])];
-          
-          // All scripts are additional scripts (no main.js anymore - it's merged into home.js)
-          let additionalScripts = allScripts;
-          
-          // NOTE: Script path handling for production builds
-          // In development: Vite serves files as-is, relative paths work correctly
-          // In production: Vite automatically processes all <script type="module"> tags:
-          //   1. Bundles and minifies the JS files
-          //   2. Adds content hashes to filenames (e.g., assets/main-abc123.js)
-          //   3. Replaces script src paths in HTML with the actual hashed filenames
-          //   4. Resolves paths relative to the source HTML file location
-          // So we keep relative paths here (../src/js/ or src/js/) and let Vite handle the rest
-          // The pages plugin moves files after build, but Vite has already resolved all paths correctly
-          
-          // Inject additional scripts
-          if (additionalScripts.length > 0) {
-            mergedBody = mergedBody.replace(/\{\{ADDITIONAL_SCRIPTS\}\}/g, additionalScripts.join('\n    '));
-          } else {
-            // Remove placeholder if no additional scripts found
-            mergedBody = mergedBody.replace(/\{\{ADDITIONAL_SCRIPTS\}\}/g, '');
-          }
-          
-          // Extract and replace {{MAIN_CONTENT}} placeholder with only the inner content (not the main tag itself)
-          const pageMainMatch = pageBodyContent.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
-          if (pageMainMatch) {
-            mergedBody = mergedBody.replace(/\{\{MAIN_CONTENT\}\}/g, pageMainMatch[1]);
-          }
-          
-          // Extract and replace {{NAV_LINKS}} placeholder in header
-          const pageNavMatch = pageBodyContent.match(/<ul[^>]*class=["']nav-links["'][^>]*>([\s\S]*?)<\/ul>/i);
-          if (pageNavMatch) {
-            mergedBody = mergedBody.replace(/\{\{NAV_LINKS\}\}/g, pageNavMatch[1]);
-          } else {
-            // Replace with empty string if no nav links found
-            mergedBody = mergedBody.replace(/\{\{NAV_LINKS\}\}/g, '');
-          }
-          
-          // Extract any other page-specific content (modals, etc.) and append after footer
-          const pageOtherContent = pageBodyContent
-            .replace(/<header[^>]*>[\s\S]*?<\/header>/gi, '')
-            .replace(/<main[^>]*>[\s\S]*?<\/main>/gi, '')
-            .replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, '')
-            .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-            .trim();
-          
-                  if (pageOtherContent) {
-                    // Insert before closing body tag (before scripts)
-                    // Find the first script tag and insert content before it
-                    mergedBody = mergedBody.replace(/(\s*)(<script type="module"[^>]*>)/i, `${pageOtherContent}\n    $1$2`);
-                  }
-
-          // Reconstruct the HTML with merged content
-          const htmlMatch = html.match(/<!doctype html>/i);
-          const htmlTagMatch = html.match(/<html[^>]*>/i);
-          const htmlTag = htmlTagMatch ? htmlTagMatch[0] : '<html lang="en">';
-          const htmlCloseTag = html.match(/<\/html>/i) ? '</html>' : '';
-
-          return `${htmlMatch ? htmlMatch[0] : ''}\n${htmlTag}\n  <head>\n${mergedHead}\n  </head>\n  <body>\n${mergedBody}\n  </body>\n${htmlCloseTag}`;
-        } catch (error) {
-          console.error('Error merging layout:', error);
+        if (!existsSync(layoutPath)) {
+          console.warn('Layout HTML not found at:', layoutPath);
           return html;
         }
+
+        const layoutHTML = readFileSync(layoutPath, 'utf-8');
+
+        // Extract head and body content from layout
+        const layoutHeadMatch = layoutHTML.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+        const layoutBodyMatch = layoutHTML.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+
+        if (!layoutHeadMatch || !layoutBodyMatch) {
+          console.warn('Could not parse layout.html structure');
+          return html;
+        }
+
+        const layoutHeadContent = layoutHeadMatch[1];
+        const layoutBodyContent = layoutBodyMatch[1];
+
+        // Extract head and body content from page HTML
+        const pageHeadMatch = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+        const pageBodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+
+        if (!pageHeadMatch || !pageBodyMatch) {
+          console.warn('Could not parse page HTML structure');
+          return html;
+        }
+
+        const pageHeadContent = pageHeadMatch[1];
+        const pageBodyContent = pageBodyMatch[1];
+
+        // Extract scripts from page body
+        const pageBodyScripts = [];
+        const allBodyScriptsMatch = pageBodyContent.match(/<script[^>]*>[\s\S]*?<\/script>/gi);
+        if (allBodyScriptsMatch) {
+          pageBodyScripts.push(...allBodyScriptsMatch);
+        }
+
+        // Merge head tags: add layout tags that don't exist in page. Scripts
+        // the page carries in its <head> stay there. That includes the entry
+        // chunk Vite injects into the head during a build (this hook runs
+        // after Vite's own HTML processing), so it must not be copied into
+        // the body as well — that used to ship every page with its entry
+        // <script> twice.
+        const isDevServer = Boolean(context && context.server);
+        const mergedHead = mergeHeadTags(
+          isDevServer ? layoutHeadContent : stripDevOnlyBlocks(layoutHeadContent),
+          pageHeadContent
+        );
+
+        // Merge body content: replace placeholders in layout with page content
+        let mergedBody = layoutBodyContent;
+
+        // NOTE: We no longer inject a main.js script tag here
+        // Each page-specific script (home.js, photography.js, videography.js, discography.js)
+        // imports what it needs from core.js internally
+        // Vite handles bundling, minification, and hashing automatically in production
+
+        // Scripts from the page body go to the layout's ADDITIONAL_SCRIPTS slot
+        const additionalScripts = [...new Set(pageBodyScripts)];
+
+        // NOTE: Script path handling for production builds
+        // In development: Vite serves files as-is, relative paths work correctly
+        // In production: Vite automatically processes all <script type="module"> tags:
+        //   1. Bundles and minifies the JS files
+        //   2. Adds content hashes to filenames (e.g., assets/main-abc123.js)
+        //   3. Replaces script src paths in HTML with the actual hashed filenames
+        //   4. Resolves paths relative to the source HTML file location
+        // So we keep relative paths here (../src/js/ or src/js/) and let Vite handle the rest
+        // The pages plugin moves files after build, but Vite has already resolved all paths correctly
+
+        // Any other page-specific content (modals, lightboxes...) is whatever
+        // is left of the page body once its header, main, footer and scripts
+        // are taken out.
+        const pageOtherContent = pageBodyContent
+          .replace(/<header[^>]*>[\s\S]*?<\/header>/gi, '')
+          .replace(/<main[^>]*>[\s\S]*?<\/main>/gi, '')
+          .replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, '')
+          .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+          .trim();
+
+        // Both go into the layout's ADDITIONAL_SCRIPTS slot, page content
+        // first. Anchoring on the slot (rather than on the first module
+        // script in the body) keeps the modals even when a page has no body
+        // script left, which is the normal case in a build: Vite has already
+        // moved the entry chunk into the head by the time this hook runs.
+        // A function replacer, so "$" sequences in the markup stay literal.
+        const slotContent = [pageOtherContent, ...additionalScripts].filter(Boolean).join('\n    ');
+        mergedBody = mergedBody.replace(/\{\{ADDITIONAL_SCRIPTS\}\}/g, () => slotContent);
+
+        // Extract and replace {{MAIN_CONTENT}} placeholder with only the inner content (not the main tag itself)
+        const pageMainMatch = pageBodyContent.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
+        if (pageMainMatch) {
+          mergedBody = mergedBody.replace(/\{\{MAIN_CONTENT\}\}/g, () => pageMainMatch[1]);
+        }
+
+        // Extract and replace {{NAV_LINKS}} placeholder in header
+        const pageNavMatch = pageBodyContent.match(
+          /<ul[^>]*class=["']nav-links["'][^>]*>([\s\S]*?)<\/ul>/i
+        );
+        if (pageNavMatch) {
+          mergedBody = mergedBody.replace(/\{\{NAV_LINKS\}\}/g, () => pageNavMatch[1]);
+        } else {
+          // Replace with empty string if no nav links found
+          mergedBody = mergedBody.replace(/\{\{NAV_LINKS\}\}/g, '');
+        }
+
+        // Reconstruct the HTML with merged content
+        const htmlMatch = html.match(/<!doctype html>/i);
+        const htmlTagMatch = html.match(/<html[^>]*>/i);
+        const htmlTag = htmlTagMatch ? htmlTagMatch[0] : '<html lang="en">';
+        const htmlCloseTag = html.match(/<\/html>/i) ? '</html>' : '';
+
+        return `${htmlMatch ? htmlMatch[0] : ''}\n${htmlTag}\n  <head>\n${mergedHead}\n  </head>\n  <body>\n${mergedBody}\n  </body>\n${htmlCloseTag}`;
+      } catch (error) {
+        console.error('Error merging layout:', error);
+        return html;
+      }
     },
   };
+}
+
+/**
+ * Remove blocks marked `data-dev-only` from the layout head. They exist for the
+ * dev server, where Vite injects the stylesheet from JavaScript and the page
+ * would otherwise flash unstyled; a build links the stylesheet in the head, so
+ * shipping them would only hide the page until the scripts had run (and leave
+ * it blank for anyone without JavaScript).
+ */
+function stripDevOnlyBlocks(headContent) {
+  return headContent.replace(
+    /<(style|script)\b[^>]*\sdata-dev-only\b[^>]*>[\s\S]*?<\/\1>\s*/gi,
+    ''
+  );
 }
 
 /**
@@ -157,7 +169,7 @@ function mergeHeadTags(layoutHead, pageHead) {
   // Create a map to store merged tags by key
   // Add layout tags first
   const mergedTagMap = new Map();
-  
+
   // First, add all layout tags
   layoutTags.forEach((layoutTag) => {
     const key = getTagKey(layoutTag);
@@ -195,7 +207,6 @@ function mergeHeadTags(layoutHead, pageHead) {
   // Sort tags: title first, then meta, then links, then scripts, then others
   return sortHeadTags(merged).join('\n    ');
 }
-
 
 /**
  * Extract individual tags from head content
@@ -256,7 +267,7 @@ function getTagKey(tag) {
     const nameMatch = tag.match(/name=["']([^"']+)["']/i);
     const propertyMatch = tag.match(/property=["']([^"']+)["']/i);
     const httpEquivMatch = tag.match(/http-equiv=["']([^"']+)["']/i);
-    
+
     if (nameMatch) return `meta:name:${nameMatch[1]}`;
     if (propertyMatch) return `meta:property:${propertyMatch[1]}`;
     if (httpEquivMatch) return `meta:http-equiv:${httpEquivMatch[1]}`;
@@ -276,7 +287,12 @@ function getTagKey(tag) {
   }
 
   if (tagName === 'title') return 'title';
-  if (tagName === 'style') return 'style:inline';
+  if (tagName === 'style') {
+    // A dev-only block is its own slot, so it never displaces (or is displaced
+    // by) the critical inline <style> that every page keeps.
+    if (/\sdata-dev-only\b/i.test(tag)) return 'style:dev-only';
+    return 'style:inline';
+  }
   // Keep every <noscript> fallback distinct — collapsing them under one key
   // would drop all but the last (e.g. lose the font fallbacks, keep only FA).
   if (tagName === 'noscript') return null;
@@ -322,4 +338,3 @@ function sortHeadTags(tags) {
 
   return sorted;
 }
-

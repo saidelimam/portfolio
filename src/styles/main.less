@@ -222,6 +222,73 @@
 }
 
 // -------------------------------------------------------------
+//  Hero entrance. Pure CSS, so the first screen paints as soon as the
+//  stylesheet arrives instead of waiting for the scripts. `backwards` fill
+//  holds the start frame through each delay and then lets go, so hover
+//  transforms on the children keep working after the entrance.
+// -------------------------------------------------------------
+@keyframes heroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes heroEnterScale {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-inner > * {
+  animation: heroEnter 0.9s @ease-out backwards;
+}
+.hero-inner > .profile-picture {
+  animation-name: heroEnterScale;
+}
+.hero-inner > :nth-child(1) {
+  animation-delay: 0.05s;
+}
+.hero-inner > :nth-child(2) {
+  animation-delay: 0.12s;
+}
+.hero-inner > :nth-child(3) {
+  animation-delay: 0.2s;
+}
+.hero-inner > :nth-child(4) {
+  animation-delay: 0.28s;
+}
+.hero-inner > :nth-child(5) {
+  animation-delay: 0.36s;
+}
+.hero-inner > :nth-child(6) {
+  animation-delay: 0.44s;
+}
+.hero-inner > :nth-child(n + 7) {
+  animation-delay: 0.52s;
+}
+
+// No staggered wait either when motion is off: the hero is simply there.
+@media (prefers-reduced-motion: reduce) {
+  .hero-inner > * {
+    animation: none !important;
+  }
+}
+.low-performance .hero-inner > *,
+.opera-no-animations .hero-inner > * {
+  animation: none !important;
+}
+
+// -------------------------------------------------------------
 //  Scroll reveal (driven by reveal.js via IntersectionObserver)
 // -------------------------------------------------------------
 [data-reveal] {
@@ -344,6 +411,11 @@ body {
 
 a {
   color: @teal;
+}
+
+// Regions that receive focus only programmatically (in-page links, skip link)
+[tabindex='-1']:focus {
+  outline: none;
 }
 
 .sr-only {
@@ -887,6 +959,13 @@ main {
 }
 
 .about-read-more {
+  // A <button> styled as an inline text link
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
   color: @amber;
   text-decoration: none;
   font-weight: 500;

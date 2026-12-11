@@ -14,7 +14,13 @@ import {
 } from './core.js';
 import { initializeScrollReveal } from './reveal.js';
 import { preventImageDragAndRightClick } from './utils.js';
-import { setModalOpen, removeModalOpen, activateFocusTrap, deactivateFocusTrap } from './modals.js';
+import {
+  setModalOpen,
+  removeModalOpen,
+  activateFocusTrap,
+  deactivateFocusTrap,
+  stepBackOverDialogEntry,
+} from './modals.js';
 
 // Initialize transversal functionality on DOM load
 document.addEventListener('DOMContentLoaded', () => {
@@ -35,13 +41,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Reveal page header on scroll
   initializeScrollReveal();
-
-  // Preload HD images after page is fully loaded
-  if (document.readyState === 'complete') {
-    preloadHDImages();
-  } else {
-    window.addEventListener('load', preloadHDImages);
-  }
 });
 
 // Animation duration in milliseconds
@@ -112,13 +111,22 @@ function initializeGalleryLightbox() {
     photo.item.addEventListener('click', () => {
       openPhotoModal(index);
     });
+
+    // Start fetching the full-size photo as soon as the visitor shows intent
+    // (pointer over the tile, a touch beginning, keyboard focus), which buys a
+    // few hundred milliseconds before the click without downloading every
+    // full-size file up front.
+    const warm = () => preloadImage(photo.src);
+    photo.item.addEventListener('pointerenter', warm, { passive: true });
+    photo.item.addEventListener('touchstart', warm, { passive: true });
+    photo.item.addEventListener('focus', warm);
   });
 
   // Wire the lightbox controls (close + previous/next)
   const closeButton = modal.querySelector('.image-modal-close');
   const prevButton = modal.querySelector('.image-modal-prev');
   const nextButton = modal.querySelector('.image-modal-next');
-  if (closeButton) closeButton.addEventListener('click', closeImageModal);
+  if (closeButton) closeButton.addEventListener('click', () => closeImageModal());
   if (prevButton) prevButton.addEventListener('click', navigateToPrevious);
   if (nextButton) nextButton.addEventListener('click', navigateToNext);
 
@@ -127,6 +135,14 @@ function initializeGalleryLightbox() {
   modal.addEventListener('click', (e) => {
     if (e.target === modal || e.target.classList.contains('image-modal-backdrop')) {
       closeImageModal();
+    }
+  });
+
+  // The browser's Back button (and Android's back gesture) closes the viewer
+  // instead of leaving the gallery: opening it adds a history entry.
+  window.addEventListener('popstate', () => {
+    if (modal.classList.contains('active')) {
+      closeImageModal({ fromHistory: true });
     }
   });
 
@@ -193,76 +209,48 @@ function openPhotoModal(index) {
   preventImageDragAndRightClick(modalImg, () => !touchStartX && !touchEndX);
 
   // Show modal - backdrop will animate automatically
+  const wasOpen = modal.classList.contains('active');
   modal.classList.add('active');
   setModalOpen();
 
-  // Move focus into the dialog and trap it for keyboard users
-  activateFocusTrap(modal);
+  if (!wasOpen) {
+    history.pushState({ lightbox: true }, '');
+    // Move focus into the dialog and trap it for keyboard users
+    activateFocusTrap(modal);
+  }
+
+  preloadNeighbours(index);
 }
 
 /**
- * Preload HD images for faster lightbox display
- * Preloads images progressively to avoid overwhelming the network
+ * Fetch one full-size photo into the HTTP cache, once.
+ * @param {string} src
  */
-function preloadHDImages() {
-  const photoItems = document.querySelectorAll('.photo-item');
-  if (photoItems.length === 0) return;
+function preloadImage(src) {
+  if (!src || preloadedImages.has(src)) return;
 
-  // Never spend a visitor's metered data on full-size previews.
+  // Never spend a visitor's metered data on full-size previews they did not ask for.
   const connection = navigator.connection;
   if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '')) return;
 
-  // Collect all HD image sources
-  const hdImages = Array.from(photoItems)
-    .map((item) => {
-      const hdSrc = item.getAttribute('data-hd-src');
-      const gallerySrc = item.querySelector('img')?.getAttribute('src');
-      // Only preload if HD version exists and is different from gallery image
-      return hdSrc && hdSrc !== gallerySrc ? hdSrc : null;
-    })
-    .filter(Boolean);
+  preloadedImages.add(src);
+  const img = new Image();
+  img.decoding = 'async';
+  img.onerror = () => preloadedImages.delete(src);
+  img.src = src;
+}
 
-  if (hdImages.length === 0) return;
-
-  // Preload images progressively (a few at a time to avoid network congestion)
-  const BATCH_SIZE = 3;
-  const DELAY_BETWEEN_BATCHES = 100; // ms
-
-  let currentIndex = 0;
-
-  function preloadBatch() {
-    const batch = hdImages.slice(currentIndex, currentIndex + BATCH_SIZE);
-
-    batch.forEach((src) => {
-      // Skip if already preloaded
-      if (preloadedImages.has(src)) return;
-
-      // Create Image object to preload and cache the image
-      const img = new Image();
-
-      img.onload = () => {
-        // Mark as preloaded once loaded
-        preloadedImages.add(src);
-      };
-
-      img.onerror = () => {
-        // Silently handle errors
-      };
-
-      // Set src to trigger loading (browser will cache it)
-      img.src = src;
-    });
-
-    currentIndex += BATCH_SIZE;
-
-    // Continue with next batch if there are more images
-    if (currentIndex < hdImages.length) {
-      setTimeout(preloadBatch, DELAY_BETWEEN_BATCHES);
-    }
-  }
-
-  // Start preloading after a short delay to ensure page is fully interactive
-  setTimeout(preloadBatch, 500);
+/**
+ * Warm the photos either side of the one on screen, so the next swipe or arrow
+ * press shows a picture instead of a spinner.
+ * @param {number} index
+ */
+function preloadNeighbours(index) {
+  if (allPhotos.length < 2) return;
+  const next = allPhotos[(index + 1) % allPhotos.length];
+  const previous = allPhotos[(index - 1 + allPhotos.length) % allPhotos.length];
+  preloadImage(next.src);
+  preloadImage(previous.src);
 }
 
 /**
@@ -297,6 +285,7 @@ function navigateToPrevious() {
     modalImg.classList.remove('slide-out-right');
     currentPhotoIndex = (currentPhotoIndex - 1 + allPhotos.length) % allPhotos.length;
     const photo = allPhotos[currentPhotoIndex];
+    preloadNeighbours(currentPhotoIndex);
 
     // Change image src without removing the modal
     modalImg.setAttribute('src', photo.src);
@@ -366,6 +355,7 @@ function navigateToNext() {
     modalImg.classList.remove('slide-out-left');
     currentPhotoIndex = (currentPhotoIndex + 1) % allPhotos.length;
     const photo = allPhotos[currentPhotoIndex];
+    preloadNeighbours(currentPhotoIndex);
 
     // Change image src without removing the modal
     modalImg.setAttribute('src', photo.src);
@@ -405,10 +395,13 @@ function navigateToNext() {
 
 /**
  * Close the image modal
+ * @param {Object} [options]
+ * @param {boolean} [options.fromHistory=false] - The visitor pressed Back, so
+ *   the viewer's history entry is already gone.
  */
-function closeImageModal() {
+function closeImageModal({ fromHistory = false } = {}) {
   const modal = document.getElementById('image-modal');
-  if (!modal) return;
+  if (!modal || !modal.classList.contains('active')) return;
 
   const modalContent = modal.querySelector('.image-modal-content');
 
@@ -422,6 +415,11 @@ function closeImageModal() {
 
   // Release the focus trap and return focus to the photo tile that opened it
   deactivateFocusTrap(modal);
+
+  // Drop the entry the viewer added, so Back leaves the gallery next time
+  if (!fromHistory && history.state && history.state.lightbox) {
+    stepBackOverDialogEntry();
+  }
 }
 
 /**

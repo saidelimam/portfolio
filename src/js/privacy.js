@@ -7,32 +7,30 @@
 
 import './year.js';
 
+const reducedMotion =
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const scrollButton = document.querySelector('.scroll-to-top');
-if (scrollButton) {
-  const toggleScrollButton = () => {
-    if (window.pageYOffset > 300) {
-      scrollButton.classList.add('visible');
-      scrollButton.style.display = 'flex';
-    } else {
-      scrollButton.classList.remove('visible');
-    }
-  };
-
-  scrollButton.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  window.addEventListener('scroll', toggleScrollButton);
-  toggleScrollButton();
-}
-
 const header = document.querySelector('header');
-if (header) {
-  window.addEventListener('scroll', () => {
-    if (window.pageYOffset > 50) {
-      header.classList.add('scrolled');
-    } else {
-      header.classList.remove('scrolled');
-    }
+
+let ticking = false;
+function onScroll() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    const y = window.scrollY;
+    if (scrollButton) scrollButton.classList.toggle('visible', y > 300);
+    if (header) header.classList.toggle('scrolled', y > 50);
   });
 }
+
+if (scrollButton) {
+  scrollButton.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  });
+}
+
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();

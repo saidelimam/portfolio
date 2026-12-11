@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
+import { readImageSize } from '../utils/image-size.js';
 
 /**
  * Escape text for a double-quoted HTML attribute. Per-page descriptions quote
@@ -308,6 +309,11 @@ export default function metadataPlugin(options = {}) {
         html = html.replace(/{{OG_TITLE}}/g, socialTitle);
         html = html.replace(/{{OG_DESCRIPTION}}/g, socialDescription);
         html = html.replace(/{{OG_IMAGE}}/g, `${metadata.person.website}/img/profile_picture.jpg`);
+        // State the share image's real size: cards that trust a wrong ratio
+        // crop the portrait badly.
+        const ogImageSize = readImageSize(resolve(process.cwd(), 'public/img/profile_picture.jpg'));
+        html = html.replace(/{{OG_IMAGE_WIDTH}}/g, String(ogImageSize ? ogImageSize.width : 600));
+        html = html.replace(/{{OG_IMAGE_HEIGHT}}/g, String(ogImageSize ? ogImageSize.height : 751));
         html = html.replace(/{{OG_IMAGE_ALT}}/g, `${name} - Profile Picture`);
         html = html.replace(/{{OG_SITE_NAME}}/g, `${name} Portfolio`);
         html = html.replace(/{{TWITTER_URL}}/g, canonicalUrl);
@@ -347,8 +353,14 @@ export default function metadataPlugin(options = {}) {
         let rolesHTML = '';
         if (roles.length > 0) {
           const loopRoles = [...roles, roles[0]];
+          // The trailing copy only exists to close the loop visually, so
+          // screen readers get each role once.
           rolesHTML = `<span class="hero-roles-track">${loopRoles
-            .map((role) => `<span class="hero-role">${role}</span>`)
+            .map((role, index) =>
+              index === roles.length
+                ? `<span class="hero-role" aria-hidden="true">${role}</span>`
+                : `<span class="hero-role">${role}</span>`
+            )
             .join('')}</span>`;
         }
         html = html.replace(/{{HERO_ROLES}}/g, rolesHTML);
@@ -377,7 +389,7 @@ export default function metadataPlugin(options = {}) {
           const truncatedText = fullDescription.substring(0, breakPoint).trim();
           const remainingText = fullDescription.substring(breakPoint).trim();
 
-          descriptionHTML = `<span class="about-description-text"><span class="about-description-truncated">${truncatedText}...</span><span class="about-description-full" style="display: none;">${fullDescription}</span></span> <a href="#" class="about-read-more" aria-label="Read more about me">Read more</a>`;
+          descriptionHTML = `<span class="about-description-text"><span class="about-description-truncated">${truncatedText}...</span><span class="about-description-full" style="display: none;">${fullDescription}</span></span> <button type="button" class="about-read-more" aria-label="Read more about me" aria-expanded="false">Read more</button>`;
         }
 
         html = html.replace(/{{ABOUT_DESCRIPTION}}/g, descriptionHTML);

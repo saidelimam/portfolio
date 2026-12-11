@@ -46,27 +46,55 @@ export function initializePerformanceOptimizations() {
 }
 
 /**
- * Initialize smooth scrolling for navigation links
+ * Whether the visitor asked the system for reduced motion.
+ */
+function prefersReducedMotion() {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/**
+ * Initialize smooth scrolling for in-page anchor links.
+ * Keeps what the native jump does for keyboard and screen-reader users: focus
+ * moves to the target (so the skip link really skips the navigation), and the
+ * scroll is instant for visitors who asked for reduced motion.
  */
 export function initializeSmoothScrolling() {
   const navigationLinks = document.querySelectorAll('a[href^="#"]');
 
   navigationLinks.forEach((anchor) => {
     anchor.addEventListener('click', function (e) {
+      const targetId = this.getAttribute('href');
+      // A bare "#" (or a malformed fragment) names no element: leave it alone
+      // rather than throwing from querySelector.
+      if (!targetId || targetId.length < 2) return;
+
+      let targetElement = null;
+      try {
+        targetElement = document.getElementById(decodeURIComponent(targetId.slice(1)));
+      } catch {
+        targetElement = null;
+      }
+      if (!targetElement) return;
+
       e.preventDefault();
 
-      const targetId = this.getAttribute('href');
-      const targetElement = document.querySelector(targetId);
+      targetElement.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
 
-      if (targetElement) {
-        targetElement.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        });
-
-        // Update URL without triggering scroll
-        history.pushState(null, null, targetId);
+      // Hand focus to the target without a second jump. Elements that are not
+      // focusable get a programmatic-only tabindex for the purpose.
+      if (!targetElement.matches('a[href], button, input, select, textarea, [tabindex]')) {
+        targetElement.setAttribute('tabindex', '-1');
       }
+      targetElement.focus({ preventScroll: true });
+
+      // Update URL without triggering scroll
+      history.pushState(null, '', targetId);
     });
   });
 }
@@ -138,134 +166,134 @@ export function initializeMobileNav() {
     }
   });
 
-  // Close on Escape
+  // Close on Escape, handing focus back to the toggle if it was in the menu
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && header.classList.contains('nav-open')) {
+      const focusWasInMenu = navLinks && navLinks.contains(document.activeElement);
       setOpen(false);
+      if (focusWasInMenu) toggle.focus();
     }
   });
 }
 
 /**
- * Add scroll-to-top functionality
+ * Add scroll-to-top functionality.
+ * The layout ships the button; this only creates one for a page that lacks it,
+ * so there is never a second, invisible copy in the DOM.
  */
 export function initializeScrollToTop() {
-  // Create scroll-to-top button
-  const scrollToTopButton = document.createElement('button');
-  // Build the chevron as an inline SVG that references the sprite symbol
-  // (#i-chevron-up). Using the DOM API (not innerHTML) keeps this injection safe.
-  const svgNS = 'http://www.w3.org/2000/svg';
-  const icon = document.createElementNS(svgNS, 'svg');
-  icon.setAttribute('class', 'icon');
-  icon.setAttribute('aria-hidden', 'true');
-  const iconUse = document.createElementNS(svgNS, 'use');
-  iconUse.setAttribute('href', '#i-chevron-up');
-  icon.appendChild(iconUse);
-  scrollToTopButton.appendChild(icon);
-  scrollToTopButton.className = 'scroll-to-top';
-  scrollToTopButton.setAttribute('aria-label', 'Scroll to top');
+  let scrollToTopButton = document.querySelector('.scroll-to-top');
 
-  document.body.appendChild(scrollToTopButton);
+  if (!scrollToTopButton) {
+    scrollToTopButton = document.createElement('button');
+    scrollToTopButton.type = 'button';
+    // Build the chevron as an inline SVG that references the sprite symbol
+    // (#i-chevron-up). Using the DOM API (not innerHTML) keeps this injection safe.
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(svgNS, 'svg');
+    icon.setAttribute('class', 'icon');
+    icon.setAttribute('aria-hidden', 'true');
+    const iconUse = document.createElementNS(svgNS, 'use');
+    iconUse.setAttribute('href', '#i-chevron-up');
+    icon.appendChild(iconUse);
+    scrollToTopButton.appendChild(icon);
+    scrollToTopButton.className = 'scroll-to-top';
+    scrollToTopButton.setAttribute('aria-label', 'Scroll to top');
+    document.body.appendChild(scrollToTopButton);
+  }
 
-  // Show/hide button based on scroll position
-  const scrollHandler = createScrollHandler(() => {
-    if (window.scrollY > 50) {
-      scrollToTopButton.classList.add('visible');
-    } else {
-      scrollToTopButton.classList.remove('visible');
-    }
-  });
+  // Show/hide button based on scroll position. It only appears once the hero
+  // or page header is mostly out of view, where it is actually useful.
+  const updateVisibility = () => {
+    scrollToTopButton.classList.toggle('visible', window.scrollY > window.innerHeight * 0.6);
+  };
+  window.addEventListener('scroll', createScrollHandler(updateVisibility), { passive: true });
+  updateVisibility();
 
-  window.addEventListener('scroll', scrollHandler, { passive: true });
-
-  // Scroll to top functionality
+  // Scroll to top functionality. Focus moves to the main landmark so keyboard
+  // users continue from the top of the page instead of from a hidden button.
   scrollToTopButton.addEventListener('click', function () {
     window.scrollTo({
       top: 0,
-      behavior: 'smooth',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
+    const main = document.getElementById('main-content');
+    if (main) main.focus({ preventScroll: true });
   });
 }
 
 /**
- * Initialize page loading spinner for internal navigation
- * Shows spinner when clicking internal links and hides it when page loads
+ * Initialize page loading spinner for internal navigation.
+ * The overlay only appears when a page navigation is actually under way and
+ * slow enough to notice: a click another handler already took over (a project
+ * card opening its modal in place, say), a modified click that opens a new tab,
+ * a same-page anchor or a download never shows it, and a fast navigation
+ * finishes before the short show delay so the page does not flash.
  */
 export function initializePageLoadingSpinner() {
   const spinner = document.getElementById('page-loading-spinner');
 
   if (!spinner) return;
 
-  // Store timeout reference to clear it if needed
-  let timeoutId = null;
+  const SHOW_DELAY = 250; // ms before a pending navigation is worth signalling
+  const SAFETY_TIMEOUT = 5000; // ms after which the overlay always clears
 
-  // Function to show spinner
-  function showSpinner() {
-    spinner.classList.add('active');
+  let showTimer = null;
+  let hideTimer = null;
 
-    // Clear any existing timeout
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    }
-
-    // Set timeout to hide spinner after 5 seconds if page hasn't loaded yet
-    timeoutId = setTimeout(() => {
-      hideSpinner();
-      timeoutId = null;
-    }, 5000);
-  }
-
-  // Function to hide spinner
   function hideSpinner() {
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    showTimer = null;
+    hideTimer = null;
     spinner.classList.remove('active');
-
-    // Clear timeout if spinner is hidden before timeout expires
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    }
   }
 
-  // Check if a link is internal (same origin and not external)
-  function isInternalLink(link) {
-    // Skip if link has target="_blank" (external link)
-    if (link.target === '_blank') {
+  function scheduleSpinner() {
+    hideSpinner();
+    showTimer = setTimeout(() => {
+      spinner.classList.add('active');
+      // Never leave the page covered if the navigation stalls or is cancelled
+      hideTimer = setTimeout(hideSpinner, SAFETY_TIMEOUT);
+    }, SHOW_DELAY);
+  }
+
+  /**
+   * Whether following this link will load another document in this tab.
+   */
+  function startsPageNavigation(link, event) {
+    if (event.defaultPrevented) return false;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return false;
     }
+    if (link.target && link.target !== '_self') return false;
+    if (link.hasAttribute('download')) return false;
 
-    // Skip anchor links (hash links)
     const href = link.getAttribute('href');
-    if (!href || href.startsWith('#')) {
+    if (!href || href.startsWith('#')) return false;
+
+    let url;
+    try {
+      url = new URL(href, window.location.href);
+    } catch {
       return false;
     }
+    if (url.origin !== window.location.origin) return false;
 
-    // Check if link is same origin
-    try {
-      const url = new URL(href, window.location.origin);
-      return url.origin === window.location.origin;
-    } catch (e) {
-      // If URL parsing fails, check if it's a relative path
-      return href.startsWith('/') || !href.startsWith('http');
+    // Same document, different fragment: the browser only scrolls.
+    if (url.pathname === window.location.pathname && url.search === window.location.search) {
+      return false;
     }
+    return true;
   }
 
-  // Handle clicks on internal links
-  document.addEventListener(
-    'click',
-    function (e) {
-      const link = e.target.closest('a');
-
-      if (!link) return;
-
-      // Only handle internal links
-      if (!isInternalLink(link)) return;
-
-      // Show spinner when internal link is clicked
-      showSpinner();
-    },
-    true
-  ); // Use capture phase to catch clicks early
+  // Bubble phase, so handlers on the link itself have already had their say
+  // (and could call preventDefault) by the time this runs.
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest('a');
+    if (!link || !startsPageNavigation(link, e)) return;
+    scheduleSpinner();
+  });
 
   // Hide spinner immediately on initialization (in case page was restored from cache)
   hideSpinner();
@@ -279,23 +307,8 @@ export function initializePageLoadingSpinner() {
   // Hide spinner when navigating backwards/forwards using browser navigation
   window.addEventListener('popstate', hideSpinner);
 
-  // Handle pageshow event (fires when page is loaded, including from bfcache)
-  // This is crucial for handling browser back/forward cache
-  window.addEventListener('pageshow', function (e) {
-    // If page was restored from cache (bfcache), hide spinner immediately
-    if (e.persisted) {
-      hideSpinner();
-    }
-  });
-
-  // Hide spinner when page finishes loading
-  if (document.readyState === 'complete') {
-    // Page already loaded
-    hideSpinner();
-  } else {
-    // Wait for page to load
-    window.addEventListener('load', hideSpinner);
-    // Also hide on DOMContentLoaded as fallback
-    document.addEventListener('DOMContentLoaded', hideSpinner);
-  }
+  // pageshow also fires when the page comes back from the back/forward cache,
+  // where the overlay would otherwise still be showing from the click that left.
+  window.addEventListener('pageshow', hideSpinner);
+  window.addEventListener('pagehide', hideSpinner);
 }

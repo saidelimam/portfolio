@@ -21,6 +21,7 @@ import {
   resetModalStyles,
   activateFocusTrap,
   deactivateFocusTrap,
+  stepBackOverDialogEntry,
 } from './modals.js';
 
 // Project data loaded from JSON file
@@ -41,23 +42,35 @@ function projectSlug(project) {
     .replace(/^-+|-+$/g, '');
 }
 
+// One shared request: every caller (cards, permalinks, archive links) awaits
+// the same promise instead of fetching the file again.
+let projectsDataPromise = null;
+
 /**
  * Load project data from JSON file
  */
-async function loadProjectsData() {
-  try {
-    const response = await fetch('/api/projects.json');
-    if (!response.ok) {
-      throw new Error('Failed to load projects data');
-    }
-    const allProjects = await response.json();
-    // Filter out hidden projects (only show projects where hidden is false or doesn't exist)
-    projectsData = allProjects.filter((project) => project.hidden !== true);
-    return projectsData;
-  } catch (error) {
-    console.error('Error loading projects data:', error);
-    return [];
+function loadProjectsData() {
+  if (!projectsDataPromise) {
+    projectsDataPromise = fetch('/api/projects.json')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Failed to load projects data');
+        }
+        return response.json();
+      })
+      .then((allProjects) => {
+        // Filter out hidden projects (only show projects where hidden is false or doesn't exist)
+        projectsData = allProjects.filter((project) => project.hidden !== true);
+        return projectsData;
+      })
+      .catch((error) => {
+        console.error('Error loading projects data:', error);
+        // Let a later click try again instead of caching the failure
+        projectsDataPromise = null;
+        return [];
+      });
   }
+  return projectsDataPromise;
 }
 
 /**
@@ -65,6 +78,7 @@ async function loadProjectsData() {
  * Each card exposes a real <button class="project-card-trigger"> whose hit area
  * is stretched across the whole card (via CSS), so pointer users can click
  * anywhere while keyboard/screen-reader users get a proper, focusable button.
+ * Cards can be wired before the project data has arrived: a click waits for it.
  */
 function initializeProjectCards() {
   const triggers = document.querySelectorAll('.project-card-trigger');
@@ -75,7 +89,15 @@ function initializeProjectCards() {
 
     // Native <button> handles both click and Enter/Space key activation
     trigger.addEventListener('click', () => {
-      openProjectModal(index);
+      if (projectsData[index]) {
+        openProjectModal(index);
+        return;
+      }
+      trigger.setAttribute('aria-busy', 'true');
+      loadProjectsData().then(() => {
+        trigger.removeAttribute('aria-busy');
+        openProjectModal(index);
+      });
     });
   });
 }
@@ -183,9 +205,10 @@ function openProjectModal(projectIndex, { updateHistory = true } = {}) {
 
   // Reset any inline styles that might interfere with animations
   // This ensures normal animations work even after swipe-close
-  resetModalStyles(modal, modalContent);
-
   const project = projectsData[projectIndex];
+  if (!project) return;
+
+  resetModalStyles(modal, modalContent);
 
   // Sanitize all input
   const title = sanitizeHTML(project.title || '');
@@ -361,8 +384,15 @@ function closeProjectModal(closeMethod = 'button') {
   // Release the focus trap and return focus to the card that opened the modal
   deactivateFocusTrap(modal);
 
-  // Restore URL to original without adding history entry
-  history.replaceState(null, '', window.location.pathname);
+  // Opening the modal pushed a history entry for its permalink. Step back over
+  // it rather than overwriting it, or the visitor's next Back press would land
+  // on this same page and appear to do nothing. A deep link (opened without a
+  // pushed entry) only needs the fragment removed.
+  if (history.state && history.state.modalOpen) {
+    stepBackOverDialogEntry();
+  } else if (window.location.hash.startsWith('#project/')) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
 }
 
 /**
@@ -383,7 +413,7 @@ function projectIndexFromHref(href) {
  */
 function initializeArchiveProjectCards() {
   document.querySelectorAll('a.project-card-trigger').forEach((link) => {
-    if (projectIndexFromHref(link.getAttribute('href')) === -1) return;
+    if (!/#project\//.test(link.getAttribute('href') || '')) return;
 
     link.addEventListener('click', (event) => {
       // Let modified clicks (new tab, new window, download) keep their default.
@@ -397,11 +427,17 @@ function initializeArchiveProjectCards() {
         return;
       }
 
-      const index = projectIndexFromHref(link.getAttribute('href'));
-      if (index === -1) return;
-
       event.preventDefault();
-      openProjectModal(index);
+
+      loadProjectsData().then(() => {
+        const index = projectIndexFromHref(link.getAttribute('href'));
+        if (index === -1) {
+          // Unknown project (or the data failed to load): follow the link.
+          window.location.href = link.href;
+          return;
+        }
+        openProjectModal(index);
+      });
     });
   });
 }

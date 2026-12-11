@@ -46,17 +46,17 @@ describe('Vite Layout Plugin', () => {
     expect(result).toContain('<header');
     expect(result).toContain('<main');
     expect(result).toContain('<footer');
-    
+
     // Should contain merged head tags (page overrides layout when same key)
     expect(result).toContain('Page description'); // From page (overrides layout)
     expect(result).not.toContain('Layout description'); // Should be overridden
-    
+
     // Should contain page content
     expect(result).toContain('<h1>Page Content</h1>');
-    
+
     // Should contain nav links from page
     expect(result).toContain('<a href="#home">Home</a>');
-    
+
     // Should contain page script
     expect(result).toContain('<script type="module" src="/src/js/page.js"></script>');
   });
@@ -81,14 +81,14 @@ describe('Vite Layout Plugin', () => {
     // Page tags should override layout tags
     expect(result).toContain('Page Override Description'); // Page overrides layout
     expect(result).not.toContain('Layout default description'); // Layout description should be overridden
-    
+
     // Page author should override layout author
     expect(result).toContain('Page Author');
-    
+
     // Page title should override layout title
     expect(result).toContain('Page Title');
     expect(result).not.toContain('Layout Title');
-    
+
     // Layout tags not in page should still be present
     expect(result).toContain('charset="UTF-8"'); // Both have this, so it should appear once
   });
@@ -116,10 +116,10 @@ describe('Vite Layout Plugin', () => {
     // Should contain the nav links from page
     expect(result).toContain('<a href="#about">About</a>');
     expect(result).toContain('<a href="#projects">Projects</a>');
-    
+
     // Should not contain the placeholder
     expect(result).not.toContain('{{NAV_LINKS}}');
-    
+
     // Should have nav links wrapped in layout structure
     expect(result).toContain('<ul class="nav-links"');
   });
@@ -142,10 +142,10 @@ describe('Vite Layout Plugin', () => {
     // Should contain main content from page
     expect(result).toContain('<h1>Page Heading</h1>');
     expect(result).toContain('<p>Page paragraph content</p>');
-    
+
     // Should not contain the placeholder
     expect(result).not.toContain('{{MAIN_CONTENT}}');
-    
+
     // Should have content wrapped in main tag from layout
     expect(result).toMatch(/<main[^>]*>[\s\S]*<h1>Page Heading<\/h1>[\s\S]*<\/main>/);
   });
@@ -166,18 +166,90 @@ describe('Vite Layout Plugin', () => {
     const plugin = createPluginWithTestLayout();
     const result = plugin.transformIndexHtml(pageHTML, { path: 'test.html' });
 
-    // Should contain scripts from both head and body
-    expect(result).toContain('<script type="module" src="/src/js/head.js"></script>');
-    expect(result).toContain('<script type="module" src="/src/js/body.js"></script>');
-    
+    const headScript = '<script type="module" src="/src/js/head.js"></script>';
+    const bodyScript = '<script type="module" src="/src/js/body.js"></script>';
+    const count = (needle) => result.split(needle).length - 1;
+
+    // Each script ships exactly once. A head script used to be kept in the head
+    // AND copied into the body, which during a build duplicated the entry chunk
+    // Vite injects into the head.
+    expect(count(headScript)).toBe(1);
+    expect(count(bodyScript)).toBe(1);
+
     // Should not contain the placeholder
     expect(result).not.toContain('{{ADDITIONAL_SCRIPTS}}');
-    
-    // Scripts should be injected in the body (at ADDITIONAL_SCRIPTS location)
+
+    // Head scripts stay in the head; body scripts land at ADDITIONAL_SCRIPTS
+    const headMatch = result.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
     const bodyMatch = result.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-    expect(bodyMatch).toBeTruthy();
-    expect(bodyMatch[1]).toContain('<script type="module" src="/src/js/head.js"></script>');
-    expect(bodyMatch[1]).toContain('<script type="module" src="/src/js/body.js"></script>');
+    expect(headMatch[1]).toContain(headScript);
+    expect(bodyMatch[1]).toContain(bodyScript);
+    expect(bodyMatch[1]).not.toContain(headScript);
+  });
+
+  it('keeps page modals when the page has no body script left (the build case)', () => {
+    // By the time this hook runs in a build, Vite has removed the page's
+    // <script type="module" src> and injected the bundled entry into the head.
+    const pageHTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <title>Gallery</title>
+    <script type="module" crossorigin src="/assets/gallery-abc123.js"></script>
+  </head>
+  <body>
+    <main>Content</main>
+    <div id="image-modal" class="image-modal" role="dialog">Viewer</div>
+  </body>
+</html>`;
+
+    const plugin = createPluginWithTestLayout();
+    const result = plugin.transformIndexHtml(pageHTML, { path: '/pages/gallery.html' });
+
+    const bodyMatch = result.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    expect(bodyMatch[1]).toContain(
+      '<div id="image-modal" class="image-modal" role="dialog">Viewer</div>'
+    );
+    expect(result.split('/assets/gallery-abc123.js').length - 1).toBe(1);
+  });
+
+  it('keeps "$" sequences in page markup literal', () => {
+    const pageHTML = `<!doctype html>
+<html lang="en">
+  <head><title>Prices</title></head>
+  <body>
+    <main><p>Costs $&amp; more: $1 and $' stay as written</p></main>
+    <div class="modal">Pay $2 now</div>
+  </body>
+</html>`;
+
+    const plugin = createPluginWithTestLayout();
+    const result = plugin.transformIndexHtml(pageHTML, { path: '/pages/prices.html' });
+
+    expect(result).toContain("<p>Costs $&amp; more: $1 and $' stay as written</p>");
+    expect(result).toContain('<div class="modal">Pay $2 now</div>');
+  });
+
+  describe('dev-only head blocks', () => {
+    const layoutWithDevBlock = resolve(process.cwd(), 'tests/mocks/layout-dev-only.html');
+    const pageHTML = `<!doctype html>
+<html lang="en">
+  <head><title>Page</title></head>
+  <body><main>Content</main></body>
+</html>`;
+
+    it('drops data-dev-only blocks from builds but keeps the critical style', () => {
+      const plugin = layoutPlugin({ layoutPath: layoutWithDevBlock });
+      const result = plugin.transformIndexHtml(pageHTML, { path: '/index.html' });
+      expect(result).not.toContain('body:not(.loaded)');
+      expect(result).toContain('.critical {');
+    });
+
+    it('keeps data-dev-only blocks on the dev server alongside the critical style', () => {
+      const plugin = layoutPlugin({ layoutPath: layoutWithDevBlock });
+      const result = plugin.transformIndexHtml(pageHTML, { path: '/index.html', server: {} });
+      expect(result).toContain('body:not(.loaded)');
+      expect(result).toContain('.critical {');
+    });
   });
 
   it('should handle missing layout file gracefully', () => {
@@ -203,12 +275,12 @@ describe('Vite Layout Plugin', () => {
   <body>Incomplete body`;
 
     // We need to test with a file that has malformed structure
-    // Since we can't easily create a malformed file in tests, 
+    // Since we can't easily create a malformed file in tests,
     // we'll test that the plugin handles missing head/body tags
     const plugin = createPluginWithTestLayout();
-    
+
     // Test with page that has proper structure but layout that might be missing elements
-    // Actually, the layout file exists and has proper structure, so this test 
+    // Actually, the layout file exists and has proper structure, so this test
     // will verify that proper structure works
     const pageHTML = `<!doctype html>
 <html lang="en">
@@ -217,7 +289,7 @@ describe('Vite Layout Plugin', () => {
 </html>`;
 
     const result = plugin.transformIndexHtml(pageHTML, { path: 'test.html' });
-    
+
     // Should still produce valid output
     expect(result).toContain('Content');
     expect(result).toContain('<head>');
@@ -251,7 +323,7 @@ describe('Vite Layout Plugin', () => {
 
     // Should replace NAV_LINKS placeholder with empty string
     expect(result).not.toContain('{{NAV_LINKS}}');
-    
+
     // Should still have the nav structure but empty
     expect(result).toContain('<ul class="nav-links"');
   });
@@ -271,7 +343,7 @@ describe('Vite Layout Plugin', () => {
     // If no main tag in page, placeholder might remain (plugin behavior)
     // But should still have main tag from layout
     expect(result).toContain('<main');
-    
+
     // Should still have nav links replaced
     expect(result).toContain('<li>Nav</li>');
     expect(result).not.toContain('{{NAV_LINKS}}');
@@ -295,11 +367,11 @@ describe('Vite Layout Plugin', () => {
     // Should preserve modal content (other content after removing header, main, footer, scripts)
     // Modal is inserted before scripts
     expect(result).toContain('<div id="modal">Modal Content</div>');
-    
+
     // Should be in the body
     const bodyMatch = result.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
     expect(bodyMatch).toBeTruthy();
-    
+
     // Modal should appear before the script tag
     const bodyContent = bodyMatch[1];
     const modalIndex = bodyContent.indexOf('Modal Content');

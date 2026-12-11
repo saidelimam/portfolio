@@ -22,14 +22,6 @@
         background-color: #0a0c12;
         color: #ece8df;
       }
-      /* Hide content until CSS is ready to avoid layout shift */
-      body:not(.loaded) {
-        opacity: 0;
-        visibility: hidden;
-      }
-      body:not(.loaded) * {
-        opacity: 0;
-      }
       * {
         box-sizing: border-box;
       }
@@ -58,6 +50,16 @@
         transform: translateY(0);
         outline: 2px solid #0a0c12;
         outline-offset: 2px;
+      }
+    </style>
+    <!-- Dev server only: Vite injects the stylesheet from JavaScript there, so
+         the page is held back until the scripts mark it loaded. The layout
+         plugin drops this block from builds, where the stylesheet is linked in
+         the head and the page can paint as soon as it arrives. -->
+    <style data-dev-only>
+      body:not(.loaded) {
+        opacity: 0;
+        visibility: hidden;
       }
     </style>
 
@@ -101,8 +103,8 @@
     <meta property="og:title" content="{{OG_TITLE}}" />
     <meta property="og:description" content="{{OG_DESCRIPTION}}" />
     <meta property="og:image" content="{{OG_IMAGE}}" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:width" content="{{OG_IMAGE_WIDTH}}" />
+    <meta property="og:image:height" content="{{OG_IMAGE_HEIGHT}}" />
     <meta property="og:image:alt" content="{{OG_IMAGE_ALT}}" />
     <meta property="og:site_name" content="{{OG_SITE_NAME}}" />
     <meta property="og:locale" content="en_US" />
@@ -429,7 +431,7 @@
     <header role="banner">
       <nav class="container" role="navigation" aria-label="Main navigation">
         <a class="logo" href="/" aria-label="Home - Said Elimam">
-          <img src="/img/logo-white.webp" alt="{{LOGO_IMG_ALT}}" fetchpriority="high" />
+          <img src="/img/logo-white.webp" alt="{{LOGO_IMG_ALT}}" width="500" height="179" fetchpriority="high" />
         </a>
         <button
           class="nav-toggle"
@@ -457,7 +459,7 @@
     </footer>
 
     <!-- Scroll to Top Button -->
-    <button class="scroll-to-top" aria-label="Scroll to top" style="display: none">
+    <button type="button" class="scroll-to-top" aria-label="Scroll to top">
       <svg class="icon" aria-hidden="true"><use href="#i-chevron-up" /></svg>
     </button>
 

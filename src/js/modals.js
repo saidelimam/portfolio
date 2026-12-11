@@ -96,6 +96,30 @@ export function deactivateFocusTrap(modal) {
 }
 
 /**
+ * Step back over the history entry a dialog pushed when it opened, keeping
+ * keyboard focus where the dialog just put it. Traversing back to an entry
+ * whose URL has a fragment (#main-content, #about...) makes the browser focus
+ * that fragment's target, which would otherwise undo the focus restore.
+ */
+export function stepBackOverDialogEntry() {
+  const focusTarget = document.activeElement;
+  if (focusTarget && focusTarget !== document.body && typeof focusTarget.focus === 'function') {
+    window.addEventListener(
+      'popstate',
+      () => {
+        // The browser restores the entry's state (and focuses its fragment)
+        // right after dispatching popstate, so restore focus one task later.
+        setTimeout(() => {
+          if (focusTarget.isConnected) focusTarget.focus({ preventScroll: true });
+        }, 0);
+      },
+      { once: true }
+    );
+  }
+  history.back();
+}
+
+/**
  * Set modal open state by adding classes to html and body
  */
 export function setModalOpen() {

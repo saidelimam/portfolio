@@ -11,8 +11,12 @@ header {
   z-index: @z-fixed;
   padding: 0.4rem 0;
   border-bottom: 1px solid transparent;
-  transition: background-color 0.4s @ease-out, backdrop-filter 0.4s @ease-out,
-    border-color 0.4s @ease-out, box-shadow 0.4s @ease-out, padding 0.4s @ease-out;
+  transition:
+    background-color 0.4s @ease-out,
+    backdrop-filter 0.4s @ease-out,
+    border-color 0.4s @ease-out,
+    box-shadow 0.4s @ease-out,
+    padding 0.4s @ease-out;
 
   &.scrolled {
     background: rgba(8, 9, 13, 0.72);
@@ -48,11 +52,15 @@ nav {
     object-fit: contain;
     .transition(transform, 0.4s);
 
-    &:hover { transform: scale(1.04); }
+    &:hover {
+      transform: scale(1.04);
+    }
   }
 
   @media (min-width: @breakpoint-md-up) {
-    img { height: 48px; }
+    img {
+      height: 48px;
+    }
   }
 }
 
@@ -91,9 +99,21 @@ nav {
     &:hover,
     &:focus-visible {
       color: @text-color;
-      &::after { width: 50%; }
+      &::after {
+        width: 50%;
+      }
     }
-    &:focus-visible { .focus-ring(); }
+    &:focus-visible {
+      .focus-ring();
+    }
+
+    // The page you are on keeps its underline, so the menu says where you are
+    &[aria-current='page'] {
+      color: @text-color;
+      &::after {
+        width: 50%;
+      }
+    }
   }
 }
 
@@ -120,25 +140,45 @@ nav {
     transform: translateX(-50%);
     .transition(all, 0.3s);
 
-    &:nth-child(1) { top: 15px; }
-    &:nth-child(2) { top: 21px; }
-    &:nth-child(3) { top: 27px; }
+    &:nth-child(1) {
+      top: 15px;
+    }
+    &:nth-child(2) {
+      top: 21px;
+    }
+    &:nth-child(3) {
+      top: 27px;
+    }
   }
 
-  &:hover { border-color: fade(@amber, 50%); }
-  &:focus-visible { .focus-ring(); }
+  &:hover {
+    border-color: fade(@amber, 50%);
+  }
+  &:focus-visible {
+    .focus-ring();
+  }
 }
 
 // Responsive ----------------------------------------------------
 @media (min-width: @breakpoint-md-up) {
-  .nav-toggle { display: none !important; }
-  .nav-links { max-height: none !important; opacity: 1 !important; visibility: visible !important; }
+  .nav-toggle {
+    display: none !important;
+  }
+  .nav-links {
+    max-height: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
 }
 
 @media (max-width: @breakpoint-md) {
-  .nav-toggle { display: block; }
+  .nav-toggle {
+    display: block;
+  }
 
-  nav { position: relative; }
+  nav {
+    position: relative;
+  }
 
   .nav-links {
     position: absolute;
@@ -150,15 +190,19 @@ nav {
     gap: 0.25rem;
     padding: 0.6rem;
     border-radius: @border-radius-lg;
-    background: rgba(10, 12, 18, 0.96);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    // Opaque on purpose: nested inside the header's own backdrop blur, a
+    // second backdrop-filter here blurs nothing, and the page headings showed
+    // through behind the menu items.
+    background: rgb(10, 12, 18);
     border: 1px solid @border;
     box-shadow: @shadow-lg;
     opacity: 0;
     visibility: hidden;
     transform: translateY(-10px);
-    transition: opacity 0.3s @ease-out, transform 0.3s @ease-out, visibility 0.3s;
+    transition:
+      opacity 0.3s @ease-out,
+      transform 0.3s @ease-out,
+      visibility 0.3s;
 
     a {
       display: block;
@@ -167,8 +211,21 @@ nav {
       border-radius: @border-radius-md;
       text-align: left;
 
-      &::after { display: none; }
-      &:hover, &:focus-visible { background: @surface-2; color: @text-color; }
+      &::after {
+        display: none;
+      }
+      &:hover,
+      &:focus-visible {
+        background: @surface-2;
+        color: @text-color;
+      }
+
+      // Current page: a tinted row with an accent bar instead of the underline
+      &[aria-current='page'] {
+        background: @surface-2;
+        color: @text-color;
+        box-shadow: inset 3px 0 0 @amber;
+      }
     }
   }
 
@@ -182,9 +239,17 @@ nav {
     .nav-toggle {
       border-color: fade(@amber, 60%);
       span {
-        &:nth-child(1) { top: 21px; transform: translateX(-50%) rotate(45deg); }
-        &:nth-child(2) { opacity: 0; }
-        &:nth-child(3) { top: 21px; transform: translateX(-50%) rotate(-45deg); }
+        &:nth-child(1) {
+          top: 21px;
+          transform: translateX(-50%) rotate(45deg);
+        }
+        &:nth-child(2) {
+          opacity: 0;
+        }
+        &:nth-child(3) {
+          top: 21px;
+          transform: translateX(-50%) rotate(-45deg);
+        }
       }
     }
   }
@@ -211,8 +276,12 @@ nav {
   transform: translateY(12px) scale(0.9);
   z-index: @z-fixed;
   box-shadow: @shadow-md;
-  transition: opacity 0.4s @ease-out, transform 0.4s @ease-out,
-    visibility 0.4s, box-shadow 0.4s @ease-out, border-color 0.4s @ease-out;
+  transition:
+    opacity 0.4s @ease-out,
+    transform 0.4s @ease-out,
+    visibility 0.4s,
+    box-shadow 0.4s @ease-out,
+    border-color 0.4s @ease-out;
   will-change: opacity, transform;
 
   &::before {
@@ -222,7 +291,9 @@ nav {
     border-radius: 50%;
     padding: 1px;
     background: @grad-warm-cool;
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     opacity: 0;
@@ -240,11 +311,17 @@ nav {
     box-shadow: @shadow-lg, @glow-amber;
     border-color: transparent;
     color: @amber-light;
-    &::before { opacity: 1; }
+    &::before {
+      opacity: 1;
+    }
   }
 
-  &:active { transform: translateY(-1px) scale(1.02); }
-  &:focus-visible { .focus-ring(); }
+  &:active {
+    transform: translateY(-1px) scale(1.02);
+  }
+  &:focus-visible {
+    .focus-ring();
+  }
 
   @media (max-width: @breakpoint-md) {
     bottom: 18px;

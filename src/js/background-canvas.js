@@ -34,7 +34,17 @@ export class BackgroundAnimation {
 
   init() {
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+
+    // Follow the canvas's own box (the hero), not the window. The hero is sized
+    // in small-viewport units, so the mobile address bar sliding in and out no
+    // longer reallocates the backing store on every scroll, and a hero taller
+    // than the window is still covered edge to edge.
+    if (typeof ResizeObserver === 'function') {
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(this.canvas);
+    } else {
+      window.addEventListener('resize', () => this.resize());
+    }
 
     // Initialize Spotlights (cinematic teal + amber light leaks)
     // Light 1 - Duration 20s
@@ -118,18 +128,23 @@ export class BackgroundAnimation {
   }
 
   resize() {
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
+    const rect = this.canvas.getBoundingClientRect();
+    const width = Math.round(rect.width || window.innerWidth);
+    const height = Math.round(rect.height || window.innerHeight);
+    if (width === this.width && height === this.height) return;
+
+    this.width = width;
+    this.height = height;
 
     // Soft light leaks and dust do not need a full device-pixel backing store:
     // past ~1.5x the extra pixels are invisible here, while the fill cost of the
     // full-screen gradients grows with the square of the ratio. Measured at a
     // 1440x1000 viewport this is 12.96 MP at DPR 3 versus 3.24 MP with the cap.
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    this.canvas.width = this.width * dpr;
-    this.canvas.height = this.height * dpr;
-    this.canvas.style.width = `${this.width}px`;
-    this.canvas.style.height = `${this.height}px`;
+    // Assigning the size resets the context, transform included, so the scale
+    // below never compounds across resizes.
+    this.canvas.width = Math.round(this.width * dpr);
+    this.canvas.height = Math.round(this.height * dpr);
     this.ctx.scale(dpr, dpr);
   }
 
@@ -151,8 +166,10 @@ export class BackgroundAnimation {
   animate(time) {
     if (this.isPaused) return;
 
-    // Calculate delta time for smooth movement independent of frame rate
-    const deltaTime = time - this.lastTime;
+    // Calculate delta time for smooth movement independent of frame rate.
+    // Clamped, so a tab coming back from the background (rAF pauses there)
+    // does not fling every particle across the screen in one frame.
+    const deltaTime = Math.min(Math.max(time - this.lastTime, 0), 50);
     this.lastTime = time;
 
     this.ctx.clearRect(0, 0, this.width, this.height);
@@ -220,11 +237,10 @@ export class BackgroundAnimation {
         const x = p.x * this.width;
         const y = p.y * this.height;
 
-        const gradient = this.ctx.createRadialGradient(x, y, 0, x, y, p.size);
-        gradient.addColorStop(0, `rgba(255, 240, 214, ${opacity * 0.06})`);
-        // gradient.addColorStop(0.7, 'transparent');
-
-        this.ctx.fillStyle = gradient;
+        // A flat fill: a radial gradient with a single colour stop paints that
+        // colour uniformly anyway, so building one per particle per frame only
+        // cost allocations.
+        this.ctx.fillStyle = `rgba(255, 240, 214, ${(opacity * 0.06).toFixed(4)})`;
         this.ctx.beginPath();
         this.ctx.arc(x, y, p.size, 0, Math.PI * 2);
         this.ctx.fill();
