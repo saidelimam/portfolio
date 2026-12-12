@@ -389,7 +389,7 @@ export default function metadataPlugin(options = {}) {
           const truncatedText = fullDescription.substring(0, breakPoint).trim();
           const remainingText = fullDescription.substring(breakPoint).trim();
 
-          descriptionHTML = `<span class="about-description-text"><span class="about-description-truncated">${truncatedText}...</span><span class="about-description-full" style="display: none;">${fullDescription}</span></span> <button type="button" class="about-read-more" aria-label="Read more about me" aria-expanded="false">Read more</button>`;
+          descriptionHTML = `<span class="about-description-text"><span class="about-description-truncated">${truncatedText}...</span><span class="about-description-full" style="display: none;">${fullDescription}</span></span> <button type="button" class="about-read-more" aria-label="Read more about Said Elimam" aria-expanded="false">Read more</button>`;
         }
 
         html = html.replace(/{{ABOUT_DESCRIPTION}}/g, descriptionHTML);

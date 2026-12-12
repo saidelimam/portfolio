@@ -94,14 +94,14 @@ export function initializeAboutReadMore() {
         truncated.style.display = 'inline';
         full.style.display = 'none';
         this.textContent = 'Read more';
-        this.setAttribute('aria-label', 'Read more about me');
+        this.setAttribute('aria-label', 'Read more about Said Elimam');
         this.setAttribute('aria-expanded', 'false');
       } else {
         // Expand
         truncated.style.display = 'none';
         full.style.display = 'inline';
         this.textContent = 'Read less';
-        this.setAttribute('aria-label', 'Read less about me');
+        this.setAttribute('aria-label', 'Read less about Said Elimam');
         this.setAttribute('aria-expanded', 'true');
       }
     }

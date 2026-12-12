@@ -16,7 +16,7 @@ describe('About Read More Functionality', () => {
           <span class="about-description-truncated">Short text...</span>
           <span class="about-description-full" style="display: none;">This is the full text that should be shown when expanded. It contains much more information than the truncated version.</span>
         </span>
-        <a href="#" class="about-read-more" aria-label="Read more about me">Read more</a>
+        <a href="#" class="about-read-more" aria-label="Read more about Said Elimam">Read more</a>
       </div>
     `;
 
@@ -33,7 +33,7 @@ describe('About Read More Functionality', () => {
     expect(truncatedText.style.display).toBe('');
     expect(fullText.style.display).toBe('none');
     expect(readMoreLink.textContent).toBe('Read more');
-    expect(readMoreLink.getAttribute('aria-label')).toBe('Read more about me');
+    expect(readMoreLink.getAttribute('aria-label')).toBe('Read more about Said Elimam');
   });
 
   it('should toggle between expanded and collapsed states', () => {
@@ -42,14 +42,14 @@ describe('About Read More Functionality', () => {
     expect(truncatedText.style.display).toBe('none');
     expect(fullText.style.display).toBe('inline');
     expect(readMoreLink.textContent).toBe('Read less');
-    expect(readMoreLink.getAttribute('aria-label')).toBe('Read less about me');
+    expect(readMoreLink.getAttribute('aria-label')).toBe('Read less about Said Elimam');
 
     // Collapse: click "Read less"
     fireEvent.click(readMoreLink);
     expect(truncatedText.style.display).toBe('inline');
     expect(fullText.style.display).toBe('none');
     expect(readMoreLink.textContent).toBe('Read more');
-    expect(readMoreLink.getAttribute('aria-label')).toBe('Read more about me');
+    expect(readMoreLink.getAttribute('aria-label')).toBe('Read more about Said Elimam');
 
     // Expand again: verify it works multiple times
     fireEvent.click(readMoreLink);
@@ -88,7 +88,8 @@ describe('About Read More Functionality', () => {
     document.body.innerHTML = '';
 
     // Create description shorter than 350 characters (threshold)
-    const shortDescription = 'This is a short description that does not exceed the 350 character threshold.';
+    const shortDescription =
+      'This is a short description that does not exceed the 350 character threshold.';
 
     document.body.innerHTML = `
       <div class="about-description-container">
@@ -104,5 +105,4 @@ describe('About Read More Functionality', () => {
     const readMoreLink = document.querySelector('.about-read-more');
     expect(readMoreLink).toBeNull();
   });
-
 });
